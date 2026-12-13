@@ -1,5 +1,6 @@
 ---
 import { readFileSync } from "node:fs";
+import { project } from "../lib/supabase";
 import Base from "../layouts/Base.astro";
 import StaticList from "../components/StaticList.astro";
 import { parse } from "../lib/parse";
@@ -24,9 +25,7 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
 <meta name="apple-mobile-web-app-title" content={siteName}>
 
 <!-- Performance -->
-<link rel="preconnect" href="https://api.mcstatus.io" crossorigin>
-<link rel="preconnect" href="https://minecraftstatus.com" crossorigin>
-<link rel="preconnect" href="https://mcapi.tr" crossorigin>
+<link rel="preconnect" href={project} crossorigin>
 
 </Fragment>
 <div class="grass" aria-hidden="true"></div>

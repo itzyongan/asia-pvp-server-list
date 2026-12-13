@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {parse} from "../src/lib/parse.ts";
 import {lookup} from "../src/lib/status.ts";
+import { merge, pool } from "../supabase/functions/refresh-servers/providers.ts";
+import { cachedStatus, readDirectory, project } from "../src/lib/supabase.ts";
+import { readFileSync } from "node:fs";
 
 test("directory keeps SRV names and custom ports", () => {
   const [server] = parse("## Premium\n| play.example.com:24444<br>alt.example.com:32123<br>srv.example.com | SG | - | - | - |");
@@ -66,4 +69,52 @@ test("routes only query status providers, with offline and unavailable distingui
   assert.equal(calls.mock.callCount(),2);
   calls.mock.mockImplementation(async()=>new Response(null,{status:503}));
   assert.equal(await lookup("route.example.com",{route:true}),null);
+});
+
+test("deployed address list follows the README and excludes alternate routes", () => {
+  const listed = parse(readFileSync("README.md","utf8"));
+  const addresses = JSON.parse(readFileSync("supabase/functions/refresh-servers/addresses.json","utf8"));
+  assert.deepEqual(addresses, [...new Set(listed.map(server => server.ip))]);
+});
+
+test("six workers cover every server with stable output order", async () => {
+  const names = Array.from({length:21},(_,i)=>String(i));
+  let parallel=0, peak=0;
+  const results = await pool(names,async ip=>{
+    peak=Math.max(peak,++parallel);
+    await new Promise(resolve=>setImmediate(resolve));
+    parallel--;
+    return ip;
+  });
+  assert.equal(peak,6);
+  assert.deepEqual(results,names);
+});
+
+test("newest valid count wins, outages preserve it and offline clears it",()=>{
+  const sample=(value,time,until,source)=>({value,time,until,source});
+  const row=merge("play.example.com",undefined,{
+    status:sample(true,100,150,"mcapi.tr"),
+    players:sample(0,101,160,"minecraftstatus.com")
+  },{players:sample(4,95,145,"mcstatus.io")},110);
+  assert.equal(row.players_online,0);
+  assert.equal(row.players_provider,"minecraftstatus.com");
+  const saved=merge(row.address,row,{players:sample(9,155,159,"minecraftstatus.com")},{},170);
+  assert.equal(saved.players_online,0);
+  assert.equal(cachedStatus(saved).expiresAt,160);
+  const offline=merge(row.address,saved,{status:sample(false,180,240,"mcapi.tr")},{},190);
+  assert.equal(offline.online,false);
+  assert.equal(offline.players_online,null);
+});
+
+test("one public read loads the directory and ignores unrelated icon hosts",async t=>{
+  const calls=t.mock.method(globalThis,"fetch",async (url,options)=>{
+    assert.equal(new URL(url).origin,project);
+    assert.equal(new URL(url).pathname,"/rest/v1/server_status");
+    assert.match(options.headers.apikey,/^sb_publishable_/);
+    return Response.json([{address:"server.example",online:true,players_online:0,icon_url:"https://other.example/icon.png"}]);
+  });
+  const rows=await readDirectory();
+  assert.equal(calls.mock.callCount(),1);
+  assert.equal(cachedStatus(rows[0]).players,0);
+  assert.equal(cachedStatus(rows[0]).icon,null);
 });

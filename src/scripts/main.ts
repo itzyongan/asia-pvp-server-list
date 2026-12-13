@@ -1,11 +1,12 @@
 import { lookup, iconUrl, statusUrl } from "../lib/status";
+import { readDirectory, cachedStatus } from "../lib/supabase";
 import type { Server } from "../lib/parse";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const $$ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelectorAll<T>(s);
 
 /* ---------- State ---------- */
-const fresh = new Set<string>();   // servers whose numbers were refreshed during this page load
+const fresh = new Set<string>();   // observations still within their provider's validity window
 const flash: Record<string, {text: string; until: number}> = {};          // per-server button label ("Copied!") kept in data so a row redraw can't wipe it
 const routeStatus: Record<string, any> = {};    // alternate-route host -> {t, busy, r}
 let S: Server[] = [];      // the server list
@@ -52,7 +53,7 @@ const chip = (label, v) => {
 };
 
 function iconHtml(ip, lazy){
-  const icon = iconUrl(ip);
+  const icon = state.status[ip]?.icon || iconUrl(ip);
   if(!icon) return "";
   return `<img src="${esc(icon)}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async" onload="this.classList.add('loaded')" onerror="this.remove()">`;
 }
@@ -132,7 +133,7 @@ function setup(){
     `<span><b>${regions.length}</b> regions</span><span id="online"></span>`;
 }
 function showOnline(){
-  const on = S.filter(s => state.status[s.ip]?.online && state.status[s.ip].players != null);
+  const on = S.filter(s => fresh.has(s.ip) && state.status[s.ip]?.online && state.status[s.ip].players != null);
   $("#online").innerHTML = on.length ? `<b>${on.reduce((n, s) => n + state.status[s.ip].players, 0)}</b> players online now` : "";
 }
 
@@ -158,32 +159,48 @@ async function copyIp(ip, btn){
 }
 
 /* ---------- Live status ---------- */
-const latestRefresh = new Map<string, symbol>();
 let sortTimer: number;
+const expiryTimers = new Map<string, number>();
+function showResult(ip: string, result: any){
+  const old = state.status[ip];
+  const wasFresh = fresh.has(ip);
+  const remaining = result.expiresAt - Date.now();
+  clearTimeout(expiryTimers.get(ip));
+  if(!result.unknown && remaining > 0){
+    fresh.add(ip);
+    expiryTimers.set(ip, window.setTimeout(() => showResult(ip, result), remaining + 1));
+  }else fresh.delete(ip);
+  state.status[ip] = result;
+  const row = $(`.srv[data-ip="${CSS.escape(ip)}"]`);
+  if(old?.icon !== result.icon && row) row.querySelector(".icon")!.innerHTML = iconHtml(ip,true);
+  if(old && old.online === result.online && old.players === result.players && old.unknown === result.unknown
+      && old.icon === result.icon && wasFresh === fresh.has(ip)) return;
+  const badge = row?.querySelector(".status");
+  if(badge) badge.outerHTML = statusBadge(result,{ip});
+  if(dlgIp === ip) renderInfo();
+  showOnline();
+  if(state.sort === "players" && old?.players !== result.players){
+    clearTimeout(sortTimer);
+    sortTimer = window.setTimeout(() => {
+      if(state.sort === "players") keepAnchor(render);
+    },150);
+  }
+}
+
+// Keep the original browser race for missing records and a cold start during an outage.
+const latestRefresh = new Map<string,symbol>();
 async function refresh(s: Server){
   const request = Symbol();
   latestRefresh.set(s.ip, request);
-  const row = () => $(`.srv[data-ip="${CSS.escape(s.ip)}"]`);
-  await lookup(s.ip, {
+  await lookup(s.ip,{
     update(r){
       if(latestRefresh.get(s.ip) !== request) return;
-      if(r) fresh.add(s.ip);
-      else fresh.delete(s.ip);
-      state.status[s.ip] = r ?? {unknown:true};
-      const badge = row()?.querySelector(".status");
-      if(badge) badge.outerHTML = statusBadge(state.status[s.ip], {ip:s.ip});
-      showOnline();
-      if(dlgIp === s.ip) renderInfo();
-      if(state.sort === "players"){
-        clearTimeout(sortTimer);
-        sortTimer = window.setTimeout(() => {
-          if(state.sort === "players") keepAnchor(render);
-        }, 150);
-      }
+      if(r) showResult(s.ip,{...r,expiresAt:r.expiresAt || Date.now()+60000});
+      else if(!state.status[s.ip]) showResult(s.ip,{unknown:true});
     },
     onIcon(){
-      const box = row()?.querySelector(".icon");
-      if(box) box.innerHTML = iconHtml(s.ip, true);
+      const box = $(`.srv[data-ip="${CSS.escape(s.ip)}"] .icon`);
+      if(box) box.innerHTML = iconHtml(s.ip,true);
       if(dlgIp === s.ip) renderInfo();
     }
   });
@@ -203,12 +220,32 @@ async function runPool(list, n){
     }
   }));
 }
-async function checkAll(){
-  await runPool(S, 6); // every server is checked directly; each row updates as its answer arrives
-  const failed = S.filter(s => !fresh.has(s.ip));
-  if(failed.length){ await new Promise(r => setTimeout(r, 2500)); await runPool(failed, 2); } // one gentle retry
-  showOnline();
-  if(state.sort === "players") keepAnchor(render); // re-order once the fresh counts are in
+async function checkAll(retried = false){
+  let retry = false;
+  try {
+    const rows = await readDirectory();
+    const byAddress = new Map(rows.map(row=>[row.address,row]));
+    const minute = Math.floor(Date.now()/60000)*60000;
+    const latest = Math.max(...rows.map(row => Date.parse(row.last_checked_at)));
+    // A slow provider can delay publication past the usual read time.
+    retry = !retried && rows.length > 0 && latest < minute && Date.now() - minute >= 15000;
+    const missing: Server[] = [];
+    for(const s of S){
+      const row = byAddress.get(s.ip);
+      if(!row){ missing.push(s); continue; }
+      latestRefresh.delete(s.ip);
+      showResult(s.ip, cachedStatus(row));
+    }
+    if(missing.length) await runPool(missing,6);
+  } catch {
+    const missing = S.filter(s=>!state.status[s.ip] || state.status[s.ip].unknown);
+    if(missing.length) await runPool(missing,6);
+  } finally {
+    // Cron starts on the minute. Read after the worker has had time to publish.
+    const delay = (75000 - Date.now() % 60000) % 60000;
+    if(retry && delay > 15000) window.setTimeout(() => checkAll(true), 12000);
+    else window.setTimeout(checkAll, delay < 3000 ? delay + 60000 : delay);
+  }
 }
 
 /* ---------- Server pop-up ---------- */
@@ -254,27 +291,13 @@ function renderInfo(){
   box.scrollTop = scroll;
 }
 let popupSession = 0;
-let popupTimer: number;
-async function refreshOpenServer(s: Server, session: number){
-  await refresh(s);
-  if(session !== popupSession || !dlg.open) return;
-  showOnline();
-  if(state.sort === "players") keepAnchor(render);
-  const remaining = (state.status[s.ip]?.expiresAt ?? 0) - Date.now();
-  const delay = remaining > 0 ? remaining + 1000 : 30000;
-  popupTimer = window.setTimeout(() => refreshOpenServer(s, session), delay);
-}
 function openInfo(ip){
   const s = S.find(x => x.ip === ip); if(!s) return;
   dlgIp = ip;
-  delete state.status[ip];
-  fresh.delete(ip);
   $("#dlg-copy").textContent = "Copy IP";
   renderInfo();
   if(!dlg.open) dlg.showModal();
-  clearTimeout(popupTimer);
-  void refreshOpenServer(s, ++popupSession);
-  checkRoutes(s, popupSession);
+  checkRoutes(s, ++popupSession);
 }
 
 /* ---------- Events ---------- */
@@ -316,18 +339,16 @@ dlg.addEventListener("close", () => {
   if(dlg.open) return;
   dlgIp = null;
   popupSession++;
-  clearTimeout(popupTimer);
 });
 
 /* ---------- Start ---------- */
 // The server list is parsed from README.md at build time and embedded in the page.
-let checks: Promise<void> = Promise.resolve();
 function applyList(data: Server[]){
   S = data;
   setup();
   readUrl();
   render();
   showOnline();
-  checks = checks.then(checkAll);
+  void checkAll();
 }
 applyList(JSON.parse($("#servers-data").textContent || "[]"));

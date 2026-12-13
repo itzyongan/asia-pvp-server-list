@@ -8,7 +8,9 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node --experimental-strip-types --test tests/providers.test.mjs"
+    "test": "node --experimental-strip-types --test tests/providers.test.mjs",
+    "backend:prepare": "node --experimental-strip-types scripts/prepare-servers.mjs",
+    "backend:deploy": "npm run backend:prepare && npx --yes supabase@3.6.0 functions deploy refresh-servers --remote=fuliollwcwvjflnzgtbs --use-api --no-verify-jwt --yes"
   },
   "dependencies": {
     "astro": "^7.4.13"

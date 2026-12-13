@@ -1,0 +1,5 @@
+project_id = "asia-pvp-server-list"
+
+[functions.refresh-servers]
+# Scheduled requests authenticate with a dedicated Vault token.
+verify_jwt = false
