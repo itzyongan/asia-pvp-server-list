@@ -23,13 +23,13 @@ function cellHead(x: string){
 }
 function cellIp(x: string){
   const t = cellHead(x).replace(/<[^>]*>/g, " ").replace(/⭐/g, " ").replace(/[`*]/g, "");
-  const m = t.match(/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+/i);
+  const m = t.match(HOST);
   return m ? m[0] : t.trim();
 }
 const cellTop = (x: string) => cellHead(x).includes("⭐");
 // Alternate routes live in the same row, in any cell, as a list separated by <br> (any bullet, "host - label" or "host: label").
 // The server's own IP is skipped. Adding or removing a line in the README is all it takes.
-const HOST = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{2,5})?/i;
+const HOST = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{1,5})?/i;
 function rowRoutes(cells: string[], own: string): Route[]{
   const out: Route[] = [], seen = new Set([own.toLowerCase()]);
   cells.forEach((cell, i) => {

@@ -83,7 +83,6 @@ dialog{padding:0;border:3px solid #000;background:var(--stone);color:var(--text)
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:rgba(0,0,0,.72)}
 body:has(dialog[open]){overflow:hidden}
-@media (prefers-reduced-motion:no-preference){dialog[open]{animation:dlgin .15s ease-out}@keyframes dlgin{from{opacity:0;transform:translateY(10px)}}}
 .dh{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:3px solid #000;background:var(--stone-hi)}
 .dh .icon{width:48px;height:48px;flex:none;font-size:20px}
 .dt{flex:1;min-width:0}

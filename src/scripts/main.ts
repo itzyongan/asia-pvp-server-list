@@ -1,4 +1,4 @@
-import { lookup } from "../lib/status";
+import { lookup, iconUrl, statusUrl } from "../lib/status";
 import type { Server } from "../lib/parse";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -51,23 +51,19 @@ const chip = (label, v) => {
   return `<span class="chip ${cls}" title="${label}: ${text}">${label}${v === "l" ? " (limited)" : ""}${v === null ? " ?" : ""}</span>`;
 };
 
-// Configured icons override status-provider icons.
-const ICON_FALLBACKS: Record<string, string> = {
-  "as.stray.gg": "https://uhc.stray.gg/stray.png"
-};
-function iconHtml(st, ip, lazy){
-  const icon = ICON_FALLBACKS[ip] || st?.icon;
+function iconHtml(ip, lazy){
+  const icon = iconUrl(ip);
   if(!icon) return "";
   return `<img src="${esc(icon)}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async" onload="this.classList.add('loaded')" onerror="this.remove()">`;
 }
 
 // One status badge for rows, the pop-up header and alternate routes.
-// st: undefined = still checking, {unknown} = both services failed, else {online, players}.
+// st: undefined = still checking, {unknown} = no usable result, else {online, players}.
 function statusBadge(st: any, {ip, online}: {ip?: string; online?: string} = {}){
   let dot = "", text;
   if(!st) text = "Checking";
   else if(st.unknown) text = "Status unavailable";
-  else if(st.online){ dot = " on"; text = online ?? `${st.players} online`; }
+  else if(st.online){ dot = " on"; text = online ?? (st.players == null ? "Online" : `${st.players} online`); }
   else { dot = " off"; text = "Offline"; }
   const stale = st && !st.unknown && ip && !fresh.has(ip) ? " stale" : "";
   return `<span class="status${stale}"><span class="dot${dot}"></span>${text}</span>`;
@@ -78,7 +74,7 @@ function rowInner(s){
   const st = state.status[s.ip];
   const fl = flash[s.ip], label = fl && fl.until > Date.now() ? fl.text : "Copy IP";
   return `
-    <div class="icon" aria-hidden="true">${iconHtml(st, s.ip, true)}</div>
+    <div class="icon" aria-hidden="true">${iconHtml(s.ip, true)}</div>
     <div>
       <button class="ip" data-ip="${esc(s.ip)}" aria-label="Show info for ${esc(s.ip)}">${s.top ? '<span class="star" title="Top pick">★</span>' : ""}${esc(s.ip)}</button>
       <div class="meta"><span>${flagOf(s.region)} ${esc(nameOf(s.region))}</span>${statusBadge(st, {ip: s.ip})}${s.note ? `<span>${esc(s.note)}</span>` : ""}</div>
@@ -136,8 +132,8 @@ function setup(){
     `<span><b>${regions.length}</b> regions</span><span id="online"></span>`;
 }
 function showOnline(){
-  const on = S.filter(s => state.status[s.ip]?.online);
-  $("#online").innerHTML = fresh.size ? `<b>${on.reduce((n, s) => n + state.status[s.ip].players, 0)}</b> players online now` : "";
+  const on = S.filter(s => state.status[s.ip]?.online && state.status[s.ip].players != null);
+  $("#online").innerHTML = on.length ? `<b>${on.reduce((n, s) => n + state.status[s.ip].players, 0)}</b> players online now` : "";
 }
 
 /* ---------- Copy to clipboard ---------- */
@@ -163,26 +159,34 @@ async function copyIp(ip, btn){
 
 /* ---------- Live status ---------- */
 const latestRefresh = new Map<string, symbol>();
-async function refresh(s, menu = false){
+let sortTimer: number;
+async function refresh(s: Server){
   const request = Symbol();
   latestRefresh.set(s.ip, request);
-  const r = await lookup(s.ip, menu);
-  if(latestRefresh.get(s.ip) !== request) return;
-  latestRefresh.delete(s.ip);
-  if(r){
-    fresh.add(s.ip);
-    state.status[s.ip] = r;
-  }else{
-    fresh.delete(s.ip);
-    state.status[s.ip] = {unknown: true};
-  }
-  // Redraw from the CURRENT list: if the README refresh replaced the saved list while this lookup
-  // was running, `s` is an outdated copy (e.g. missing a newly added star).
-  const cur = S.find(x => x.ip === s.ip);
-  const li = $(`.srv[data-ip="${CSS.escape(s.ip)}"]`);
-  if(li && cur) li.innerHTML = rowInner(cur);
-  showOnline();
-  if(dlgIp === s.ip) renderInfo();
+  const row = () => $(`.srv[data-ip="${CSS.escape(s.ip)}"]`);
+  await lookup(s.ip, {
+    update(r){
+      if(latestRefresh.get(s.ip) !== request) return;
+      if(r) fresh.add(s.ip);
+      else fresh.delete(s.ip);
+      state.status[s.ip] = r ?? {unknown:true};
+      const badge = row()?.querySelector(".status");
+      if(badge) badge.outerHTML = statusBadge(state.status[s.ip], {ip:s.ip});
+      showOnline();
+      if(dlgIp === s.ip) renderInfo();
+      if(state.sort === "players"){
+        clearTimeout(sortTimer);
+        sortTimer = window.setTimeout(() => {
+          if(state.sort === "players") keepAnchor(render);
+        }, 150);
+      }
+    },
+    onIcon(){
+      const box = row()?.querySelector(".icon");
+      if(box) box.innerHTML = iconHtml(s.ip, true);
+      if(dlgIp === s.ip) renderInfo();
+    }
+  });
 }
 function onScreen(s: Server){
   const row = document.querySelector<HTMLElement>(`.srv[data-ip="${CSS.escape(s.ip)}"]`);
@@ -216,7 +220,7 @@ async function checkRoutes(s, session: number){
   hosts.forEach(h => { routeStatus[h] = {...routeStatus[h], t: Date.now(), busy: true}; });
   if(dlgIp === s.ip) renderInfo();
   await Promise.all(hosts.map(async h => {
-    const r = await lookup(h);
+    const r = await lookup(h, {route:true});
     if(session !== popupSession) return;
     routeStatus[h] = {r}; // host or host:port
     if(dlgIp === s.ip) renderInfo();
@@ -232,11 +236,11 @@ function renderInfo(){
   const s = S.find(x => x.ip === dlgIp); if(!s) return;
   const st = state.status[s.ip], enc = encodeURIComponent(s.ip);
   const icon = $("#dlg-icon");
-  icon.innerHTML = iconHtml(st, s.ip, false);
+  icon.innerHTML = iconHtml(s.ip, false);
   $("#dlg-title").textContent = s.ip;
   $("#dlg-sub").innerHTML = `<span>${flagOf(s.region)} ${esc(nameOf(s.region))}</span>` +
-    statusBadge(st, {ip: s.ip, online: st?.online ? `Online · ${plural(st.players, "player")}` : undefined});
-  $<HTMLAnchorElement>("#dlg-ext").href = `https://mcsrvstat.us/server/${enc}`;
+    statusBadge(st, {ip: s.ip, online: st?.online && st.players != null ? `Online · ${plural(st.players, "player")}` : undefined});
+  $<HTMLAnchorElement>("#dlg-ext").href = statusUrl(s.ip);
   $<HTMLAnchorElement>("#dlg-nmc").href = `https://namemc.com/server/${enc}`;
   $<HTMLAnchorElement>("#dlg-geo").href = `https://ipgeolocation.io/what-is-my-ip/${enc}`;
 
@@ -252,7 +256,7 @@ function renderInfo(){
 let popupSession = 0;
 let popupTimer: number;
 async function refreshOpenServer(s: Server, session: number){
-  await refresh(s, true);
+  await refresh(s);
   if(session !== popupSession || !dlg.open) return;
   showOnline();
   if(state.sort === "players") keepAnchor(render);
