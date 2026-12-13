@@ -60,14 +60,13 @@ function iconHtml(ip, lazy){
 
 // One status badge for rows, the pop-up header and alternate routes.
 // st: undefined = still checking, {unknown} = no usable result, else {online, players}.
-function statusBadge(st: any, {ip, online}: {ip?: string; online?: string} = {}){
+function statusBadge(st: any, {online}: {online?: string} = {}){
   let dot = "", text;
   if(!st) text = "Checking";
   else if(st.unknown) text = "Status unavailable";
   else if(st.online){ dot = " on"; text = online ?? (st.players == null ? "Online" : `${st.players} online`); }
   else { dot = " off"; text = "Offline"; }
-  const stale = st && !st.unknown && ip && !fresh.has(ip) ? " stale" : "";
-  return `<span class="status${stale}"><span class="dot${dot}"></span>${text}</span>`;
+  return `<span class="status"><span class="dot${dot}"></span>${text}</span>`;
 }
 
 /* ---------- Rendering ---------- */
@@ -78,7 +77,7 @@ function rowInner(s){
     <div class="icon" aria-hidden="true">${iconHtml(s.ip, true)}</div>
     <div>
       <button class="ip" data-ip="${esc(s.ip)}" aria-label="Show info for ${esc(s.ip)}">${s.top ? '<span class="star" title="Top pick">★</span>' : ""}${esc(s.ip)}</button>
-      <div class="meta"><span>${flagOf(s.region)} ${esc(nameOf(s.region))}</span>${statusBadge(st, {ip: s.ip})}${s.note ? `<span>${esc(s.note)}</span>` : ""}</div>
+      <div class="meta"><span>${flagOf(s.region)} ${esc(nameOf(s.region))}</span>${statusBadge(st)}${s.note ? `<span>${esc(s.note)}</span>` : ""}</div>
     </div>
     <div class="modes">${chip("Duels", s.duels)}${chip("FFA", s.ffa)}${chip("Sandbox", s.sandbox)}</div>
     <button class="btn copy" data-ip="${esc(s.ip)}">${label}</button>
@@ -176,7 +175,7 @@ function showResult(ip: string, result: any){
   if(old && old.online === result.online && old.players === result.players && old.unknown === result.unknown
       && old.icon === result.icon && wasFresh === fresh.has(ip)) return;
   const badge = row?.querySelector(".status");
-  if(badge) badge.outerHTML = statusBadge(result,{ip});
+  if(badge) badge.outerHTML = statusBadge(result);
   if(dlgIp === ip) renderInfo();
   showOnline();
   if(state.sort === "players" && old?.players !== result.players){
@@ -276,7 +275,7 @@ function renderInfo(){
   icon.innerHTML = iconHtml(s.ip, false);
   $("#dlg-title").textContent = s.ip;
   $("#dlg-sub").innerHTML = `<span>${flagOf(s.region)} ${esc(nameOf(s.region))}</span>` +
-    statusBadge(st, {ip: s.ip, online: st?.online && st.players != null ? `Online · ${plural(st.players, "player")}` : undefined});
+    statusBadge(st, {online: st?.online && st.players != null ? `Online · ${plural(st.players, "player")}` : undefined});
   $<HTMLAnchorElement>("#dlg-ext").href = statusUrl(s.ip);
   $<HTMLAnchorElement>("#dlg-nmc").href = `https://namemc.com/server/${enc}`;
   $<HTMLAnchorElement>("#dlg-geo").href = `https://ipgeolocation.io/what-is-my-ip/${enc}`;

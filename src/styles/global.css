@@ -61,7 +61,6 @@ h2:first-child{margin-top:0}
 .chip.n{opacity:.45;text-decoration:line-through}
 .chip.u{opacity:.6}
 .status{display:inline-flex;align-items:center;gap:6px}
-.status.stale{opacity:.5}
 .dot{width:9px;height:9px;background:var(--muted)}
 .dot.on{background:var(--grass)}
 .dot.off{background:var(--no)}
