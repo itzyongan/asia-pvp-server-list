@@ -41,7 +41,7 @@
 ---
 
 ## 🤝 Contribute
-Open a pull request to suggest new servers.
+Edit `servers.json`, run `npm run backend:prepare`, and open a pull request. You can also [suggest a server](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml).
 
 ---
 

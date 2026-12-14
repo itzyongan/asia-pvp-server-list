@@ -1,9 +1,6 @@
+import { countSample, defaultIcon, fallbackSample, retryAt } from "./java.ts";
 const minute = 60000;
 const iso = (time: number) => new Date(time).toISOString();
-const validCount = (value: unknown): value is number =>
-  typeof value === "number" && Number.isSafeInteger(value) && value >= 0 &&
-  value <= 2147483647;
-
 export type Row = {
   address: string;
   online: boolean | null;
@@ -104,8 +101,26 @@ export function merge(
   return row;
 }
 
-export function providers(signal: AbortSignal) {
-  const blocked = new Set<string>();
+export function providers(
+  signal: AbortSignal,
+  blocked = new Map<string, number>(),
+) {
+  const metrics = new Map<
+    string,
+    {
+      host: string;
+      requests: number;
+      limited: number;
+      elapsed_ms: number;
+      failures: number;
+      retry_at: string | null;
+    }
+  >();
+  const health = () =>
+    Array.from(
+      metrics.values(),
+      (v) => ({ ...v, checked_at: iso(Date.now()) }),
+    );
   let countRequests = 0;
   let nextFallback = 0;
   const sleep = (ms: number) =>
@@ -118,16 +133,37 @@ export function providers(signal: AbortSignal) {
       nextFallback = slot + 220;
       if (slot > Date.now()) await sleep(slot - Date.now());
     }
-    if (blocked.has(host) || signal.aborted) return null;
+    if ((blocked.get(host) ?? 0) > Date.now() || signal.aborted) return null;
+    const stat = metrics.get(host) ??
+      {
+        host,
+        requests: 0,
+        limited: 0,
+        elapsed_ms: 0,
+        failures: 0,
+        retry_at: null,
+      };
+    metrics.set(host, stat);
+    stat.requests++;
+    const start = Date.now();
     try {
       const r = await fetch(url, {
         method,
         signal: AbortSignal.any([signal, AbortSignal.timeout(5500)]),
       });
-      if (r.status === 429) blocked.add(host);
+      if (!r.ok && !(method === "HEAD" && r.status === 404)) stat.failures++;
+      if (r.status === 429) {
+        stat.limited++;
+        const next = Math.max(blocked.get(host) ?? 0, retryAt(r));
+        blocked.set(host, next);
+        stat.retry_at = iso(next);
+      }
       return r;
     } catch {
+      stat.failures++;
       return null;
+    } finally {
+      stat.elapsed_ms += Date.now() - start;
     }
   }
   async function json(url: string) {
@@ -163,60 +199,21 @@ export function providers(signal: AbortSignal) {
     const d = await json(
       `https://minecraftstatus.com/api/v1/status/java?address=${ip}`,
     );
-    if (
-      d?.verdict !== "online" || d.freshness === "stale" ||
-      !validCount(d.players?.online)
-    ) return;
-    const time = Date.parse(d.observedAt);
-    if (!Number.isFinite(time) || time > Date.now() + 5000) return;
-    return {
-      value: d.players.online,
-      source: "minecraftstatus.com",
-      time,
-      until: Math.min(Date.parse(d.validUntil), time + minute),
-    };
+    return countSample(d);
   }
-  async function fallback(ip: string, retry = true): Promise<Data> {
-    const d = await json(
-      `https://api.mcstatus.io/v2/status/java/${ip}?query=false&timeout=4`,
-    );
-    if (typeof d?.online !== "boolean" || !Number.isFinite(d.retrieved_at)) {
-      return {};
-    }
-    const time = d.retrieved_at;
-    if (time > Date.now() + 5000) return {};
-    const info = {
-      source: "mcstatus.io",
-      time,
-      until: Math.min(d.expires_at, time + minute),
-    };
-    // A minute-boundary request may just miss the provider's cache rollover.
-    const wait = info.until - Date.now();
-    if (retry && wait > -1000 && wait < 12000 && !signal.aborted) {
-      await sleep(Math.max(0, wait) + 250);
-      return fallback(ip, false);
-    }
-    return {
-      status: { ...info, value: d.online },
-      players: d.online && validCount(d.players?.online)
-        ? { ...info, value: d.players.online }
-        : undefined,
-      icon: typeof d.icon === "string" ? d.icon : undefined,
-    };
+  async function fallback(ip: string): Promise<Data> {
+    return fallbackSample(
+      await json(
+        `https://api.mcstatus.io/v2/status/java/${ip}?query=false&timeout=4`,
+      ),
+    ) ?? {};
   }
   async function check(address: string, prior?: Row) {
     const ip = encodeURIComponent(address);
-    const previousExpiry = prior?.players_provider === "mcstatus.io"
-      ? prior.players_expires_at
-      : prior?.status_provider === "mcstatus.io"
-      ? prior.status_expires_at
-      : null;
-    const remaining = Date.parse(previousExpiry ?? "") - Date.now();
-    const delay = remaining > 0 && remaining < 12000 ? remaining + 250 : 0;
     const [online, count, backup] = await Promise.all([
       status(ip),
       players(ip),
-      delay ? sleep(delay).then(() => fallback(ip)) : fallback(ip),
+      fallback(ip),
     ]);
     return {
       row: merge(address, prior, { status: online, players: count }, backup),
@@ -246,7 +243,7 @@ export function providers(signal: AbortSignal) {
         ).join("");
         if (
           hash !==
-            "1df60c665e78aea9ac7d483ed59c5d52929c91b4965cc46572db9b562805fa3d"
+            defaultIcon
         ) return blob;
         placeholder = true;
       }
@@ -263,5 +260,10 @@ export function providers(signal: AbortSignal) {
     }
     return placeholder ? "placeholder" : null;
   }
-  return { check, icon };
+  async function renew(row: Row) {
+    const data = await fallback(encodeURIComponent(row.address));
+    if (!data.players) return;
+    return merge(row.address, row, {}, data);
+  }
+  return { check, icon, health, renew };
 }

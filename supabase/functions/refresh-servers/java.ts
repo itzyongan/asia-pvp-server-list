@@ -1,0 +1,55 @@
+export const validCount = (n: unknown): n is number =>
+  typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 2147483647;
+export const defaultIcon =
+  "1df60c665e78aea9ac7d483ed59c5d52929c91b4965cc46572db9b562805fa3d";
+export function retryAt(r: Response) {
+  const value = r.headers.get("retry-after");
+  return value && /^\d+$/.test(value)
+    ? Date.now() + Math.max(1, Number(value)) * 1000
+    : Math.max(
+      Date.now() + 1000,
+      Date.parse(value ?? "") || Date.now() + 60000,
+    );
+}
+type Payload = {
+  players?: { online?: unknown };
+  observedAt?: string;
+  validUntil?: string;
+  verdict?: string;
+  freshness?: string;
+  online?: boolean;
+  retrieved_at?: number;
+  expires_at?: number;
+  icon?: string;
+};
+export function countSample(d: Payload | null) {
+  if (
+    d?.verdict !== "online" || d.freshness === "stale" ||
+    !validCount(d.players?.online)
+  ) return;
+  const time = Date.parse(d.observedAt ?? "");
+  const until = Math.min(Date.parse(d.validUntil ?? ""), time + 60000);
+  if (!(time <= Date.now() + 5000 && until > Date.now())) return;
+  return {
+    time,
+    until,
+    value: d.players.online,
+    source: "minecraftstatus.com",
+  };
+}
+export function fallbackSample(d: Payload | null) {
+  if (
+    typeof d?.online !== "boolean" || typeof d.retrieved_at !== "number" ||
+    typeof d.expires_at !== "number"
+  ) return;
+  const time = d.retrieved_at, until = Math.min(d.expires_at, time + 60000);
+  if (!(time <= Date.now() + 5000 && until > Date.now())) return;
+  const info = { time, until, source: "mcstatus.io" };
+  return {
+    status: { ...info, value: d.online },
+    players: d.online && validCount(d.players?.online)
+      ? { ...info, value: d.players.online }
+      : undefined,
+    icon: typeof d.icon === "string" ? d.icon : undefined,
+  };
+}

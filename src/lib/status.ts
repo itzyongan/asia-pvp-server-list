@@ -1,118 +1,156 @@
+import {
+  countSample,
+  defaultIcon,
+  fallbackSample,
+  retryAt,
+} from "../../supabase/functions/refresh-servers/java.ts";
 export const statusUrl = (ip: string) =>
   `https://mcapi.tr/api/v1/simple/${encodeURIComponent(ip)}?edition=java`;
 
 const starts: number[] = [];
+const fallbackSlots: number[] = [];
 const cooldown = new Map<string, number>();
-async function request(url: string, method = "GET"){
+async function request(url: string, method = "GET") {
   const host = new URL(url).hostname;
   const now = Date.now();
-  if(cooldown.get(host) > now) throw new Error("Provider cooldown");
-  if(host === "minecraftstatus.com"){
-    while(starts.length && starts[0] <= now - 60000) starts.shift();
-    if(starts.length >= 30) throw new Error("Count limit reached");
+  if ((cooldown.get(host) ?? 0) > now) throw new Error("Provider cooldown");
+  if (host === "api.mcstatus.io") {
+    const slot = fallbackSlots.length < 5 ? now : Math.max(now, fallbackSlots.shift()! + 1050);
+    fallbackSlots.push(slot);
+    if (slot > now) await new Promise((resolve) => setTimeout(resolve, slot - now));
+    if ((cooldown.get(host) ?? 0) > Date.now()) throw new Error("Provider cooldown");
+  }
+  if (host === "minecraftstatus.com") {
+    while (starts.length && starts[0] <= now - 60000) starts.shift();
+    if (starts.length >= 30) throw new Error("Count limit reached");
     starts.push(now);
   }
   const response = await fetch(url, {
-    method, signal: AbortSignal.timeout(method === "HEAD" ? 4000 : 7000)
+    method,
+    signal: AbortSignal.timeout(method === "HEAD" ? 4000 : 7000),
   });
-  if(response.status === 429){
-    cooldown.set(host, Date.now() + (Number(response.headers.get("retry-after")) || 60) * 1000);
+  if (response.status === 429) {
+    cooldown.set(host, retryAt(response));
   }
   return response;
 }
 
-const count = (n: unknown) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
-type Result = {online: boolean; players: number | null; expiresAt: number};
-type Reading = Result & {observed: number; primary?: boolean};
+type Result = { online: boolean; players: number | null; expiresAt: number };
+type Reading = Result & { observed: number; primary?: boolean };
 
-async function availability(ip: string): Promise<Reading>{
+async function availability(ip: string): Promise<Reading> {
   const r = await request(statusUrl(ip), "HEAD");
-  if(![200,404].includes(r.status) || r.headers.get("x-mcapi-state") === "stale") throw new Error("No status");
-  return {online:r.status === 200, players:null, expiresAt:0, observed:0};
+  if (![200, 404].includes(r.status) || r.headers.get("x-mcapi-state") === "stale")
+    throw new Error("No status");
+  return { online: r.status === 200, players: null, expiresAt: 0, observed: 0 };
 }
 
-async function players(ip: string): Promise<Reading>{
-  const r = await request(`https://minecraftstatus.com/api/v1/status/java?address=${encodeURIComponent(ip)}`);
-  if(r.status !== 200) throw new Error("No observation");
-  const data = await r.json();
-  const expiresAt = Date.parse(data.validUntil);
-  const value = count(data.players?.online);
-  if(data.verdict !== "online" || data.freshness === "stale" || !(expiresAt > Date.now()) || value == null){
-    throw new Error("No fresh count");
-  }
-  return {online:true, players:value, expiresAt, observed:Date.parse(data.observedAt) || 0, primary:true};
+async function players(ip: string): Promise<Reading> {
+  const r = await request(
+    `https://minecraftstatus.com/api/v1/status/java?address=${encodeURIComponent(ip)}`,
+  );
+  if (r.status !== 200) throw new Error("No observation");
+  const sample = countSample(await r.json());
+  if (!sample) throw Error("No fresh count");
+  return {
+    online: true,
+    players: sample.value,
+    expiresAt: sample.until,
+    observed: sample.time,
+    primary: true,
+  };
 }
 
-const icons = new Map<string, {url:string; until:number}>();
-export function iconUrl(ip: string){
+const icons = new Map<string, { url: string; until: number }>();
+export function iconUrl(ip: string) {
   const hit = icons.get(ip);
-  return hit?.until > Date.now() ? hit.url : null;
+  return hit && hit.until > Date.now() ? hit.url : null;
 }
 
 // MCAPI.TR returns HTTP 200 with its own artwork when the server has no icon.
-const defaultIcon = "1df60c665e78aea9ac7d483ed59c5d52929c91b4965cc46572db9b562805fa3d";
-async function loadIcon(ip: string, backup: Promise<any>){
-  if(iconUrl(ip)) return;
+async function loadIcon(ip: string, backup: ReturnType<typeof fallback>) {
+  if (iconUrl(ip)) return;
   const primary = async () => {
-    const r = await request(`https://mcapi.tr/api/v1/icon/dynamic?address=${encodeURIComponent(ip)}&size=64&format=webp`);
-    if(!r.ok) throw new Error("Icon failed");
+    const r = await request(
+      `https://mcapi.tr/api/v1/icon/dynamic?address=${encodeURIComponent(ip)}&size=64&format=webp`,
+    );
+    if (!r.ok) throw new Error("Icon failed");
     const blob = await r.blob();
-    if(!blob.size || !["image/webp","image/png"].includes(blob.type)) throw new Error("Invalid icon");
+    if (!blob.size || !["image/webp", "image/png"].includes(blob.type)) throw new Error("Invalid icon");
     const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-    const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,"0")).join("");
-    if(hash === defaultIcon) throw new Error("Default icon");
+    const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    if (hash === defaultIcon) throw new Error("Default icon");
     return blob;
   };
-  const icon = await Promise.any([primary(), backup.then(data => {
-    if(typeof data.icon !== "string" || !data.icon.startsWith("data:image/png;base64,")) throw new Error("No icon");
-    return data.icon as string;
-  })]);
-  if(iconUrl(ip)) return;
+  const icon = await Promise.any([
+    primary(),
+    backup.then((data) => {
+      if (typeof data.icon !== "string" || !data.icon.startsWith("data:image/png;base64,"))
+        throw new Error("No icon");
+      return data.icon as string;
+    }),
+  ]);
+  if (iconUrl(ip)) return;
   const old = icons.get(ip);
-  if(old?.url.startsWith("blob:")) URL.revokeObjectURL(old.url);
+  if (old?.url.startsWith("blob:")) URL.revokeObjectURL(old.url);
   const url = typeof icon === "string" ? icon : URL.createObjectURL(icon);
-  icons.set(ip, {url, until:Date.now()+86400000});
+  icons.set(ip, { url, until: Date.now() + 86400000 });
 }
 
-async function fallback(ip: string){
-  const r = await request(`https://api.mcstatus.io/v2/status/java/${encodeURIComponent(ip)}?query=false&timeout=4`);
-  if(!r.ok) throw new Error("Fallback failed");
-  const data = await r.json();
-  if(typeof data.online !== "boolean" || !(data.expires_at > Date.now())) throw new Error("Invalid fallback");
+async function fallback(ip: string) {
+  const r = await request(
+    `https://api.mcstatus.io/v2/status/java/${encodeURIComponent(ip)}?query=false&timeout=4`,
+  );
+  if (!r.ok) throw new Error("Fallback failed");
+  const data = fallbackSample(await r.json());
+  if (!data) throw Error("Invalid fallback");
   return data;
 }
 
 // Release the queue slot on the first online reply. Slower counts and icons update independently.
-export async function lookup(ip: string, {update, onIcon, route = false}: {update?: (result: Result | null) => void; onIcon?: () => void; route?: boolean} = {}){
+export async function lookup(
+  ip: string,
+  {
+    update,
+    onIcon,
+    route = false,
+  }: { update?: (result: Result | null) => void; onIcon?: () => void; route?: boolean } = {},
+) {
   const backup = fallback(ip);
   const sources: Promise<Reading>[] = [
     availability(ip),
-    backup.then(data => ({
-      online:data.online, players:data.online ? count(data.players?.online) : null,
-      expiresAt:data.expires_at, observed:Number(data.retrieved_at) || 0
-    }))
+    backup.then((data) => ({
+      online: data.status.value,
+      players: data.players?.value ?? null,
+      expiresAt: data.status.until,
+      observed: data.status.time,
+    })),
   ];
-  if(!route){
+  if (!route) {
     sources.push(players(ip));
-    if(onIcon) void loadIcon(ip, backup).then(onIcon, () => {});
+    if (onIcon) void loadIcon(ip, backup).then(onIcon, () => {});
   }
 
   let best: Reading | undefined, offline: Reading | undefined;
   try {
-    return await Promise.any(sources.map(async source => {
-      const result = await source;
-      if(!result.online){
-        offline ??= result;
-        throw new Error("Offline");
-      }
-      const newer = result.observed && best?.observed && result.observed !== best.observed
-        ? result.observed > best.observed : result.primary;
-      if(!best || (result.players != null && (best.players == null || newer))){
-        best = result;
-        update?.(result);
-      }
-      return best;
-    }));
+    return await Promise.any(
+      sources.map(async (source) => {
+        const result = await source;
+        if (!result.online) {
+          offline ??= result;
+          throw new Error("Offline");
+        }
+        const newer =
+          result.observed && best?.observed && result.observed !== best.observed
+            ? result.observed > best.observed
+            : result.primary;
+        if (!best || (result.players != null && (best.players == null || newer))) {
+          best = result;
+          update?.(result);
+        }
+        return best;
+      }),
+    );
   } catch {
     update?.(offline ?? null);
     return offline ?? null;

@@ -1,13 +1,12 @@
 ---
-import { readFileSync } from "node:fs";
+import entries from "../../servers.json";
 import { project } from "../lib/supabase";
 import Base from "../layouts/Base.astro";
 import StaticList from "../components/StaticList.astro";
-import { parse } from "../lib/parse";
+import {directory} from "../lib/directory";
 import "../styles/global.css";
 
-const servers = parse(readFileSync("README.md", "utf8"));
-if (!servers.length) throw new Error("README.md produced no servers");
+const servers=directory.parse(entries);
 const siteName = "Asia PvP Server List";
 const data = JSON.stringify(servers).replace(/</g, "\\u003c");
 ---
@@ -59,6 +58,7 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
       <select id="sort" aria-label="Sort servers">
         <option value="default">Default order</option>
         <option value="players">Most players</option>
+<option value="trend">Trending</option><option value="peak">24h peak</option><option value="uptime">7d uptime</option>
       </select>
     </div>
   </div>
@@ -70,8 +70,8 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
   <div class="cards">
     <div class="card">
       <h2>Suggest a server</h2>
-      <p>Know a good Asia PvP server that is missing? Open a pull request and add it to the list.</p>
-      <a class="btn" href="https://github.com/itzyongan/asia-pvp-server-list" target="_blank" rel="noopener">Open GitHub repo</a>
+      <p>Know a good Asia PvP server that is missing? Suggest it for review on GitHub.</p>
+      <a class="btn" href="https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml" target="_blank" rel="noopener">Suggest on GitHub</a>
     </div>
     <div class="card">
       <h2>Need help?</h2>
@@ -81,6 +81,7 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
   </div>
 </section>
 
+<details class="wrap providers"><summary>Provider health · last 24 hours</summary><div id="provider-data"></div></details>
 <footer>
   <div class="wrap">
     <span>Made by <a href="https://github.com/itzyongan" target="_blank" rel="noopener">itzyongan</a>. Not affiliated with Mojang or Microsoft.</span>

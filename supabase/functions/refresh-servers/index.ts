@@ -1,4 +1,3 @@
-import addresses from "./addresses.json" with { type: "json" };
 import { pool, providers, type Row } from "./providers.ts";
 
 const project = Deno.env.get("SUPABASE_URL")!;
@@ -7,7 +6,7 @@ const key = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default ||
 const bucket = "directory-icons";
 const day = 86400000;
 
-async function admin(path: string, init: RequestInit = {}) {
+function admin(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   headers.set("apikey", key);
   if (key.startsWith("eyJ")) headers.set("Authorization", "Bearer " + key);
@@ -57,14 +56,67 @@ async function refresh() {
     (await r.json() as Row[]).map((row) => [row.address, row]),
   );
   const deadline = AbortSignal.timeout(39000);
-  const api = providers(deadline);
+  const [registry, cooldowns] = await Promise.all([
+    admin("/rest/v1/servers?select=address&active=eq.true&order=position"),
+    admin(
+      "/rest/v1/provider_health?select=host,retry_at&retry_at=gt." +
+        encodeURIComponent(new Date().toISOString()) + "&order=retry_at",
+    ),
+  ]);
+  if (!registry.ok || !cooldowns.ok) {
+    throw Error("Directory registry unavailable");
+  }
+  const addresses = (await registry.json() as { address: string }[]).map((s) =>
+    s.address
+  );
+  if (!addresses.length) throw Error("Empty registry");
+  if (addresses.length > 30) {
+    addresses.push(
+      ...addresses.splice(0, Math.floor(Date.now() / 60000) % addresses.length),
+    );
+  }
+  const api = providers(
+    deadline,
+    new Map(
+      (await cooldowns.json() as { host: string; retry_at: string }[]).map(
+        (c) => [c.host, Date.parse(c.retry_at)],
+      ),
+    ),
+  );
+  const failed: Row[] = [];
   const results = await pool(
     addresses,
-    (ip) => api.check(ip, previous.get(ip)),
+    async (ip) => {
+      const result = await api.check(ip, previous.get(ip));
+      try {
+        await save([result.row]);
+      } catch {
+        failed.push(result.row);
+      }
+      return result;
+    },
   );
   const rows = results.map((result) => result.row);
-  // Publish the entire snapshot before starting independent icon downloads.
-  await save(rows);
+  if (failed.length) await save(failed);
+  // Retry near-expiry fallback counts once, without holding back the first publication.
+  const near = rows.filter((row) =>
+    row.players_provider === "mcstatus.io" &&
+    Date.parse(row.players_expires_at ?? "") < Date.now() + 12000
+  );
+  near.sort((a, b) =>
+    Date.parse(a.players_expires_at!) - Date.parse(b.players_expires_at!)
+  );
+  await pool(near.map((r) => r.address), async (ip) => {
+    const row = near.find((r) => r.address === ip)!;
+    const delay = Date.parse(row.players_expires_at!) - Date.now() + 250;
+    if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+    if (deadline.aborted) return;
+    const next = await api.renew(row);
+    if (next) {
+      Object.assign(row, next);
+      await save([row]);
+    }
+  });
   const due = results.filter(({ row }) =>
     !(Date.parse(row.icon_updated_at ?? "") > Date.now() - day)
   );
@@ -79,6 +131,7 @@ async function refresh() {
         const blob = await api.icon(ip, fallbackIcon);
         if (!blob) return;
         if (blob === "placeholder") {
+          row.icon_url = null;
           row.icon_updated_at = new Date().toISOString();
           changed.push(row);
           return;
@@ -112,6 +165,11 @@ async function refresh() {
     });
     if (changed.length) await save(changed);
   }
+  const metrics = await admin("/rest/v1/provider_health", {
+    method: "POST",
+    body: JSON.stringify(api.health()),
+  });
+  if (!metrics.ok) throw Error("Health save failed");
   return {
     checked: rows.length,
     online: rows.filter((r) => r.online).length,

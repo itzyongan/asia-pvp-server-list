@@ -10,14 +10,27 @@
     "check": "astro check",
     "test": "node --experimental-strip-types --test tests/providers.test.mjs",
     "backend:prepare": "node --experimental-strip-types scripts/prepare-servers.mjs",
-    "backend:deploy": "npm run backend:prepare && npx --yes supabase@3.6.0 functions deploy refresh-servers --remote=fuliollwcwvjflnzgtbs --use-api --no-verify-jwt --yes"
+    "backend:deploy": "npm run backend:prepare && npx --yes supabase@3.6.0 functions deploy refresh-servers --remote=fuliollwcwvjflnzgtbs --use-api --no-verify-jwt --yes",
+    "backend:sync": "npm run backend:prepare && npx --yes supabase@3.6.0 db query --remote=fuliollwcwvjflnzgtbs --yes -f supabase/.temp/directory.sql",
+    "lint": "biome check src/lib src/scripts scripts tests playwright.config.ts",
+    "format": "npm run lint -- --write",
+    "test:e2e": "playwright test",
+    "backend:check": "node --experimental-strip-types scripts/prepare-servers.mjs --check"
   },
   "dependencies": {
-    "astro": "^7.4.13"
+    "@sentry/browser": "^11.27.0",
+    "@supabase/realtime-js": "^2.120.0",
+    "astro": "^7.4.13",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.11",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "css-what": "8.1.0"
   }
 }

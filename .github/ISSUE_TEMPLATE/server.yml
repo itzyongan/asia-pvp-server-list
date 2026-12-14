@@ -1,0 +1,16 @@
+name: Suggest a Java server
+description: Add an Asia PvP server for review
+title: "[Server] "
+body:
+  - type: input
+    id: address
+    attributes:
+      label: Java server hostname and optional port
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Region, game modes, account requirements and alternate routes
+    validations:
+      required: true

@@ -122,3 +122,11 @@ body:has(dialog[open]){overflow:hidden}
 }
 .icon:not(:has(img.loaded)){background:transparent url('/server-placeholder.svg') center/contain no-repeat}
 .icon:not(:has(img.loaded)) img{opacity:0}
+
+.providers{margin-block:24px;color:var(--muted);font-size:14px}
+.providers summary{cursor:pointer}
+.providers p{margin-top:8px}
+.history{margin-top:20px;font-size:13px;color:var(--muted)}
+.history svg{display:block;width:100%;background:var(--stone);fill:var(--grass)}
+.history svg+div{display:flex;justify-content:space-between}
+.history p{margin:8px 0;color:var(--text)}

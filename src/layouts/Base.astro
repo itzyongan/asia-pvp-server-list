@@ -1,3 +1,6 @@
+---
+const token=import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
+---
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,5 +10,10 @@
 </head>
 <body>
 <slot />
+{token && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({token})}></script>}
+<script>
+const dsn=import.meta.env.PUBLIC_SENTRY_DSN;
+if(dsn && import.meta.env.PROD)void import("@sentry/browser").then(({init})=>init({dsn,beforeSend(event){if(event.request)delete event.request.url;return event;}}));
+</script>
 </body>
 </html>

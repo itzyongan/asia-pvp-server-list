@@ -1,45 +1,30 @@
 # Asia PvP Server List
 
-The Astro site is static. Supabase hosts the database, scheduled Edge Function and icon bucket. The backend is already active on project `fuliollwcwvjflnzgtbs`. Deploying the website and updating the Edge Function are separate operations.
+Astro generates a static site in `dist`. Supabase project `fuliollwcwvjflnzgtbs` runs the Java directory independently. The three migrations have been applied there. Apply future SQL migrations in order before deploying code that needs them.
 
-## Run the website
+## Development
 
-Use Node.js 22.23.4 or a newer supported version.
+Use Node 24 and Deno 2.9.9. Run `npm ci` and `npm run dev`. Before publishing, run the checks in [.github/workflows/ci.yml](.github/workflows/ci.yml). Install Chromium once using `npx playwright install chromium`. Run `npm run build` before `npm run test:e2e`.
 
-```sh
-npm ci
-npm run dev
-```
+## Updating servers
 
-Run `npm test` and `npm run build`, then publish `dist/` to the static host. Use `npm run preview` to check the build locally. The site reads the public table using the project URL and publishable key in `src/lib/supabase.ts`. No private key is required on the website.
+1. Edit `servers.json`. Use a lowercase hostname for Java SRV resolution or include a custom port. Modes accept 1, 0, "l" for limited, or null for unverified.
+2. Run `npm run backend:prepare` to validate and regenerate the README. Commit both files. GitHub suggestions stay pending until a maintainer adds them here.
+3. With a logged-in Supabase CLI, `npm run backend:sync` updates the production registry in one transaction. Removed servers become inactive. Old status rows and icons remain stored. Deploy the static build to update the website.
+4. Run `npm run backend:deploy` for function changes. The worker reads the registry every minute. Alternate routes are queried in the browser only when their menu opens.
 
-If the host sends a Content Security Policy, allow HTTPS connections to `fuliollwcwvjflnzgtbs.supabase.co`, `mcapi.tr`, `minecraftstatus.com`, and `api.mcstatus.io`. Images use the same Supabase project, local assets, data URLs and blob URLs. Use HTTPS or localhost.
+## Automation
 
-## Add or remove servers
+Under GitHub Settings → Secrets and variables → Actions, add the repository secret `SUPABASE_ACCESS_TOKEN` for automatic registry sync and worker deployment after successful main builds. Run CI manually on main for an initial full sync or to retry a missed deployment. Enable GitHub Issues to accept suggestions. New [Server] issues are public on GitHub and mirrored into a private review table when configured.
 
-1. Edit the server tables in README.md. Keep the port on custom addresses and omit the port for Java SRV records.
-2. Sign in once on your own computer with `npx supabase@3.6.0 login`.
-3. Run `npm run backend:deploy`. This regenerates the function's address list from README.md and deploys only the refresh function to the configured project.
-4. Run `npm test` and `npm run build`. Include the generated addresses.json in the commit and publish the frontend normally.
+Keep the current static host or enable Cloudflare Pages direct upload with the secret `CLOUDFLARE_API_TOKEN` and variables `CLOUDFLARE_ACCOUNT_ID` and `CF_PAGES_PROJECT`. Set the project variable last. Use an existing Pages project with main as production branch. For Git-integrated hosting use `npm run build` and `dist` directly and omit the Pages variable.
 
-For a local check without deploying, run `npm run backend:prepare`. A removed address stops being checked and disappears from the website. Its old database row and icon are retained until explicitly removed.
+Optional build variables `PUBLIC_CF_ANALYTICS_TOKEN` and `PUBLIC_SENTRY_DSN` enable Web Analytics and browser error reporting. Leave unset to disable. Avoid double-loading analytics if your host injects it. The UptimeRobot link remains in the header.
 
-## How the backend works
+## Operations
 
-- [Cron](https://supabase.com/dashboard/project/fuliollwcwvjflnzgtbs/integrations/cron/jobs) invokes `refresh-servers` every minute. The job name is `refresh-java-directory`.
-- The SQL in `supabase/migrations/` has already been applied to this project. The first file sets up RLS, read access, Vault and the refresh lease. The second schedules the job. The queue function and deploy script target this exact project.
-- The function verifies a dedicated Vault token using a service-only database function. Platform JWT verification is disabled for this custom authentication path. Never expose Vault values, a service role key or a Supabase secret key to the site.
-- Up to six addresses are processed at a time. MCAPI.TR provides status, MinecraftStatus provides player counts, and MCStatus.io runs in parallel. Failed observations preserve the last result. Expired badges are dimmed and expired counts are excluded from the total.
-- The public `directory-icons` bucket holds images for 24 hours. The local SVG covers missing images. Icons are processed after statuses are published.
-- The browser reads [server_status](https://supabase.com/dashboard/project/fuliollwcwvjflnzgtbs/editor) on load and once per minute with one retry if the worker is late. Alternate routes are looked up when their menu opens. Missing rows or a failed initial read fall back to browser lookups.
+The minute job uses a Vault token and service-only refresh lease. Keep service credentials out of frontend code. Six workers publish individual results. HTTP 429 responses carry cooldowns into the next run. Icons refresh daily. Cached observations retain their appearance, while the total counts only valid player samples. The browser restores up to a day of snapshots and uses Realtime with scheduled REST reconciliation.
 
-## Troubleshooting
+The five-minute job collects valid observations from the latest checks. History expires after 30 days. Uptime uses observed samples over the past seven days and skips unknowns. Trend compares the latest hour's average with the preceding hour. Provider metrics describe HTTP responses and time to headers, including expected offline replies. They expire after seven days.
 
-In the Supabase SQL Editor, check recent observations with this read-only query.
-
-```sql
-select address, online, players_online, status_provider, players_provider, last_checked_at
-from public.server_status order by last_checked_at desc;
-```
-
-For failed runs inspect the [Edge Function logs](https://supabase.com/dashboard/project/fuliollwcwvjflnzgtbs/functions/refresh-servers/logs). Cron confirms that the request was queued. Check the function response to confirm it succeeded. To pause background calls, disable `refresh-java-directory` in Cron.
+Check [worker logs](https://supabase.com/dashboard/project/fuliollwcwvjflnzgtbs/functions/refresh-servers/logs) and `select address,last_checked_at from public.server_status order by last_checked_at;` for missing updates. Cron jobs are named `refresh-java-directory` and `sample-java-directory`.

@@ -1,0 +1,255 @@
+[
+  {
+    "type": "premium",
+    "ip": "as.catpvp.xyz",
+    "top": true,
+    "region": "SG",
+    "duels": 1,
+    "ffa": null,
+    "sandbox": null,
+    "note": "",
+    "routes": [
+      {
+        "ip": "as-ovh.catpvp.xyz",
+        "label": "OVH"
+      },
+      {
+        "ip": "as-cf.catpvp.net",
+        "label": "Cloudflare"
+      },
+      {
+        "ip": "as2.catpvp.xyz",
+        "label": "TCPShield (GSL)"
+      },
+      {
+        "ip": "as3.catpvp.xyz",
+        "label": "Servers.com (GSL)"
+      }
+    ]
+  },
+  {
+    "type": "premium",
+    "ip": "as.mcpvp.club",
+    "top": true,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 0,
+    "sandbox": 0,
+    "note": "",
+    "routes": [
+      {
+        "ip": "as-2.mcpvp.club",
+        "label": ""
+      }
+    ]
+  },
+  {
+    "type": "premium",
+    "ip": "as.minemen.club",
+    "top": true,
+    "region": "SG",
+    "duels": 1,
+    "ffa": "l",
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "premium",
+    "ip": "as.stray.gg",
+    "top": true,
+    "region": "SG",
+    "duels": 0,
+    "ffa": 1,
+    "sandbox": 1,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "premium",
+    "ip": "mcpvp.com",
+    "top": true,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 0,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "premium",
+    "ip": "play.pvphq.com",
+    "top": true,
+    "region": "SG",
+    "duels": 1,
+    "ffa": null,
+    "sandbox": null,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "premium",
+    "ip": "as.meowmc.fun",
+    "top": false,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 0,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "premium",
+    "ip": "as.metalmc.vip",
+    "top": false,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 1,
+    "sandbox": null,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "premium",
+    "ip": "as.xylon.gg",
+    "top": false,
+    "region": "SG",
+    "duels": 0,
+    "ffa": 1,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "premium",
+    "ip": "sg.asiaprac.xyz",
+    "top": false,
+    "region": "SG",
+    "duels": 0,
+    "ffa": 0,
+    "sandbox": 1,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "premium",
+    "ip": "pvpconnect.xyz",
+    "top": false,
+    "region": "KR",
+    "duels": 1,
+    "ffa": 1,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "premium",
+    "ip": "xyrismc.fun",
+    "top": false,
+    "region": "IN",
+    "duels": 1,
+    "ffa": 0,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "cracked",
+    "ip": "as.acentramc.com",
+    "top": false,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 1,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "cracked",
+    "ip": "as.chickencraft.nl",
+    "top": false,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 1,
+    "sandbox": 1,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "cracked",
+    "ip": "asiapvp.xyz",
+    "top": false,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 0,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "cracked",
+    "ip": "fusion-network.xyz",
+    "top": false,
+    "region": "SG",
+    "duels": 0,
+    "ffa": 1,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "cracked",
+    "ip": "gamertee.net",
+    "top": false,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 1,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "cracked",
+    "ip": "mazerclub.net",
+    "top": false,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 1,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "cracked",
+    "ip": "minesive.com",
+    "top": false,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 1,
+    "sandbox": 1,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "cracked",
+    "ip": "play.swiftsmp.com",
+    "top": false,
+    "region": "SG",
+    "duels": 0,
+    "ffa": 1,
+    "sandbox": 1,
+    "note": "",
+    "routes": []
+  },
+  {
+    "type": "cracked",
+    "ip": "staticpvp.fun",
+    "top": false,
+    "region": "SG",
+    "duels": 1,
+    "ffa": 1,
+    "sandbox": 0,
+    "note": "",
+    "routes": []
+  }
+]
