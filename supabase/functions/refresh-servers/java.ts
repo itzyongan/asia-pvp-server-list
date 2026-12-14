@@ -53,3 +53,19 @@ export function fallbackSample(d: Payload | null) {
     icon: typeof d.icon === "string" ? d.icon : undefined,
   };
 }
+
+// Count decoded bytes even for compressed or chunked provider responses.
+export function limitedBody(response: Response, limit = 1048576) {
+  if (!response.body) throw new Error("Missing provider response");
+  let size = 0;
+  const stream = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        size += chunk.byteLength;
+        if (size > limit) throw new Error("Provider response too large");
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+  return new Response(stream, { headers: response.headers });
+}

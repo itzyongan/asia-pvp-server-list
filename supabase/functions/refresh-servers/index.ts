@@ -15,6 +15,7 @@ function admin(path: string, init: RequestInit = {}) {
   }
   return fetch(project + path, {
     ...init,
+    redirect: "error",
     headers,
     signal: AbortSignal.timeout(6000),
   });

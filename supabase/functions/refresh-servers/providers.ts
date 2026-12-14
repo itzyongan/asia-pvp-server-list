@@ -1,4 +1,10 @@
-import { countSample, defaultIcon, fallbackSample, retryAt } from "./java.ts";
+import {
+  countSample,
+  defaultIcon,
+  fallbackSample,
+  limitedBody,
+  retryAt,
+} from "./java.ts";
 const minute = 60000;
 const iso = (time: number) => new Date(time).toISOString();
 export type Row = {
@@ -149,6 +155,7 @@ export function providers(
     try {
       const r = await fetch(url, {
         method,
+        redirect: "error",
         signal: AbortSignal.any([signal, AbortSignal.timeout(5500)]),
       });
       if (!r.ok && !(method === "HEAD" && r.status === 404)) stat.failures++;
@@ -168,8 +175,8 @@ export function providers(
   }
   async function json(url: string) {
     const r = await request(url);
-    if (r?.status !== 200) return null;
-    return r.json().catch(() => null);
+    if (r?.status !== 200 || !r.body) return null;
+    return limitedBody(r).json().catch(() => null);
   }
   async function status(ip: string): Promise<Sample<boolean> | undefined> {
     const r = await request(
@@ -227,8 +234,8 @@ export function providers(
         encodeURIComponent(address)
       }&size=64&format=webp`,
     );
-    if (r?.ok && Number(r.headers.get("content-length")) <= 262144) {
-      const blob = await r.blob().catch(() => null);
+    if (r?.ok && r.body) {
+      const blob = await limitedBody(r, 262144).blob().catch(() => null);
       if (
         blob && blob.size && blob.size <= 262144 &&
         ["image/webp", "image/png"].includes(blob.type)

@@ -2,6 +2,7 @@ import {
   countSample,
   defaultIcon,
   fallbackSample,
+  limitedBody,
   retryAt,
 } from "../../supabase/functions/refresh-servers/java.ts";
 export const statusUrl = (ip: string) =>
@@ -27,6 +28,7 @@ async function request(url: string, method = "GET") {
   }
   const response = await fetch(url, {
     method,
+    redirect: "error",
     signal: AbortSignal.timeout(method === "HEAD" ? 4000 : 7000),
   });
   if (response.status === 429) {
@@ -50,7 +52,7 @@ async function players(ip: string): Promise<Reading> {
     `https://minecraftstatus.com/api/v1/status/java?address=${encodeURIComponent(ip)}`,
   );
   if (r.status !== 200) throw new Error("No observation");
-  const sample = countSample(await r.json());
+  const sample = countSample(await limitedBody(r).json());
   if (!sample) throw Error("No fresh count");
   return {
     online: true,
@@ -75,7 +77,7 @@ async function loadIcon(ip: string, backup: ReturnType<typeof fallback>) {
       `https://mcapi.tr/api/v1/icon/dynamic?address=${encodeURIComponent(ip)}&size=64&format=webp`,
     );
     if (!r.ok) throw new Error("Icon failed");
-    const blob = await r.blob();
+    const blob = await limitedBody(r, 262144).blob();
     if (!blob.size || !["image/webp", "image/png"].includes(blob.type)) throw new Error("Invalid icon");
     const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
     const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -85,7 +87,11 @@ async function loadIcon(ip: string, backup: ReturnType<typeof fallback>) {
   const icon = await Promise.any([
     primary(),
     backup.then((data) => {
-      if (typeof data.icon !== "string" || !data.icon.startsWith("data:image/png;base64,"))
+      if (
+        typeof data.icon !== "string" ||
+        data.icon.length >= 349525 ||
+        !data.icon.startsWith("data:image/png;base64,")
+      )
         throw new Error("No icon");
       return data.icon as string;
     }),
@@ -102,7 +108,7 @@ async function fallback(ip: string) {
     `https://api.mcstatus.io/v2/status/java/${encodeURIComponent(ip)}?query=false&timeout=4`,
   );
   if (!r.ok) throw new Error("Fallback failed");
-  const data = fallbackSample(await r.json());
+  const data = fallbackSample(await limitedBody(r).json());
   if (!data) throw Error("Invalid fallback");
   return data;
 }

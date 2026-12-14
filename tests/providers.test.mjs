@@ -4,6 +4,7 @@ import test from "node:test";
 import { parse } from "../src/lib/parse.ts";
 import { lookup } from "../src/lib/status.ts";
 import { cachedStatus, project, readDirectory } from "../src/lib/supabase.ts";
+import { limitedBody } from "../supabase/functions/refresh-servers/java.ts";
 import { merge, pool } from "../supabase/functions/refresh-servers/providers.ts";
 
 test("directory keeps SRV names and custom ports", () => {
@@ -212,4 +213,17 @@ test("backend honors persisted cooldowns and records new rate limits", async (t)
       .health()
       .every((r) => r.failures === 1 && r.limited === 1 && Date.parse(r.retry_at) > Date.now() + 100000),
   );
+});
+
+test("provider limits count streamed bytes independently of Content-Length", async () => {
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(3));
+      controller.enqueue(new Uint8Array(2));
+      controller.close();
+    },
+  });
+  const response = new Response(stream, { headers: { "content-length": "1" } });
+  await assert.rejects(limitedBody(response, 4).blob(), /too large/);
+  assert.equal(await limitedBody(new Response("1234"), 4).text(), "1234");
 });
