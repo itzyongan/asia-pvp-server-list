@@ -65,7 +65,9 @@ export async function modrinthIcon(
 ): Promise<Blob | null> {
   const server = modrinthServers.get(ip);
   if (!server) return null;
-  const response = await request("https://api.modrinth.com/v3/project/" + server.id);
+  const response = await request(
+    "https://api.modrinth.com/v3/project/" + server.id,
+  );
   if (!response?.ok) return null;
   const project = await limitedBody(response).json();
   if (
@@ -80,7 +82,9 @@ export async function modrinthIcon(
   const image = await request(url.href);
   if (!image?.ok) return null;
   const blob = await limitedBody(image, 262144).blob();
-  return blob.size && ["image/png", "image/webp"].includes(blob.type) ? blob : null;
+  return blob.size && ["image/png", "image/webp"].includes(blob.type)
+    ? blob
+    : null;
 }
 
 // Count decoded bytes even for compressed or chunked provider responses.

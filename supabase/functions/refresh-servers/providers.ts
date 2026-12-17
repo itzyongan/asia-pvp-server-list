@@ -157,7 +157,10 @@ export function providers(
       const r = await fetch(url, {
         method,
         headers: host === "api.modrinth.com"
-          ? { "User-Agent": "asia.minecraft.pe/server-list/2 (https://asia.minecraft.pe)" }
+          ? {
+            "User-Agent":
+              "asia.minecraft.pe/server-list/2 (https://asia.minecraft.pe)",
+          }
           : undefined,
         redirect: "error",
         signal: AbortSignal.any([signal, AbortSignal.timeout(5500)]),
@@ -269,7 +272,8 @@ export function providers(
       );
       return new Blob([bytes], { type: "image/png" });
     }
-    return await modrinthIcon(address, request) ?? (placeholder ? "placeholder" : null);
+    return await modrinthIcon(address, request) ??
+      (placeholder ? "placeholder" : null);
   }
   async function renew(row: Row) {
     const data = await fallback(encodeURIComponent(row.address));
