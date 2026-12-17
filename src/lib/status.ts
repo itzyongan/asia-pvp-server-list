@@ -6,7 +6,7 @@ import {
   retryAt,
 } from "../../supabase/functions/refresh-servers/java.ts";
 export const statusUrl = (ip: string) =>
-  `https://mcapi.tr/api/v1/simple/${encodeURIComponent(ip)}?edition=java`;
+  `https://mcapi.tr/api/v1/simple/${encodeURIComponent(ip)}?edition=java&timeout=4`;
 
 const starts: number[] = [];
 const fallbackSlots: number[] = [];
@@ -29,7 +29,8 @@ async function request(url: string, method = "GET") {
   const response = await fetch(url, {
     method,
     redirect: "error",
-    signal: AbortSignal.timeout(method === "HEAD" ? 4000 : 7000),
+    // Allow time for the offline response after MCAPI's four-second check.
+    signal: AbortSignal.timeout(method === "HEAD" ? 5500 : 7000),
   });
   if (response.status === 429) {
     cooldown.set(host, retryAt(response));

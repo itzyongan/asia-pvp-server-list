@@ -180,7 +180,7 @@ export function providers(
   }
   async function status(ip: string): Promise<Sample<boolean> | undefined> {
     const r = await request(
-      `https://mcapi.tr/api/v1/simple/${ip}?edition=java`,
+      `https://mcapi.tr/api/v1/simple/${ip}?edition=java&timeout=4`,
       "HEAD",
     );
     if (

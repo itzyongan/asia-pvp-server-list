@@ -52,7 +52,10 @@ for (const newer of [true, false]) {
       assert.equal(calls.mock.callCount(), 3);
       const [url, options] = calls.mock.calls.find((c) => c.arguments[0].includes("mcapi.tr")).arguments;
       assert.equal(options.method, "HEAD");
-      assert.equal(url, "https://mcapi.tr/api/v1/simple/play.example.com%3A24444?edition=java");
+      assert.equal(
+        url,
+        "https://mcapi.tr/api/v1/simple/play.example.com%3A24444?edition=java&timeout=4",
+      );
       finish();
       await new Promise((resolve) => setImmediate(resolve));
       assert.deepEqual(updates, newer ? [7, 0] : [7]);
@@ -194,6 +197,22 @@ test("registry rejects duplicate hosts, invalid ports and duplicate routes", asy
     assert.equal(directory.safeParse(rows).success, false);
   }
 });
+test("MCAPI offline replies count as successful backend status checks", async (t) => {
+  const { providers } = await import("../supabase/functions/refresh-servers/providers.ts");
+  const calls = t.mock.method(
+    globalThis,
+    "fetch",
+    async (url) => new Response(null, { status: url.includes("/simple/") ? 404 : 503 }),
+  );
+  const api = providers(new AbortController().signal, new Map());
+  const { row } = await api.check("offline.example");
+  const [url, options] = calls.mock.calls.find((c) => c.arguments[0].includes("mcapi.tr")).arguments;
+  assert.equal(options.method, "HEAD");
+  assert.equal(new URL(url).searchParams.get("timeout"), "4");
+  assert.equal(row.online, false);
+  assert.equal(api.health().find((r) => r.host === "mcapi.tr").failures, 0);
+});
+
 test("backend honors persisted cooldowns and records new rate limits", async (t) => {
   const { providers } = await import("../supabase/functions/refresh-servers/providers.ts");
   const calls = t.mock.method(
