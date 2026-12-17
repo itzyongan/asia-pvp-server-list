@@ -3,6 +3,7 @@ import {
   defaultIcon,
   fallbackSample,
   limitedBody,
+  modrinthIcon,
   retryAt,
 } from "./java.ts";
 const minute = 60000;
@@ -155,6 +156,9 @@ export function providers(
     try {
       const r = await fetch(url, {
         method,
+        headers: host === "api.modrinth.com"
+          ? { "User-Agent": "asia.minecraft.pe/server-list/2 (https://asia.minecraft.pe)" }
+          : undefined,
         redirect: "error",
         signal: AbortSignal.any([signal, AbortSignal.timeout(5500)]),
       });
@@ -265,7 +269,7 @@ export function providers(
       );
       return new Blob([bytes], { type: "image/png" });
     }
-    return placeholder ? "placeholder" : null;
+    return await modrinthIcon(address, request) ?? (placeholder ? "placeholder" : null);
   }
   async function renew(row: Row) {
     const data = await fallback(encodeURIComponent(row.address));

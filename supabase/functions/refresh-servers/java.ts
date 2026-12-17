@@ -54,6 +54,35 @@ export function fallbackSample(d: Payload | null) {
   };
 }
 
+// Regional hosts can share a network listing. Avoid fuzzy project name matches.
+const modrinthServers = new Map([
+  ["as.stray.gg", { id: "XLaRWCUQ", address: "stray.gg" }],
+]);
+
+export async function modrinthIcon(
+  ip: string,
+  request: (url: string) => Promise<Response | null>,
+): Promise<Blob | null> {
+  const server = modrinthServers.get(ip);
+  if (!server) return null;
+  const response = await request("https://api.modrinth.com/v3/project/" + server.id);
+  if (!response?.ok) return null;
+  const project = await limitedBody(response).json();
+  if (
+    project?.minecraft_java_server?.address !== server.address ||
+    typeof project.icon_url !== "string"
+  ) return null;
+  const url = new URL(project.icon_url);
+  if (
+    url.origin !== "https://cdn.modrinth.com" ||
+    !url.pathname.startsWith("/data/" + server.id + "/")
+  ) return null;
+  const image = await request(url.href);
+  if (!image?.ok) return null;
+  const blob = await limitedBody(image, 262144).blob();
+  return blob.size && ["image/png", "image/webp"].includes(blob.type) ? blob : null;
+}
+
 // Count decoded bytes even for compressed or chunked provider responses.
 export function limitedBody(response: Response, limit = 1048576) {
   if (!response.body) throw new Error("Missing provider response");

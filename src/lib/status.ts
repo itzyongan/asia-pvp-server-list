@@ -3,6 +3,7 @@ import {
   defaultIcon,
   fallbackSample,
   limitedBody,
+  modrinthIcon,
   retryAt,
 } from "../../supabase/functions/refresh-servers/java.ts";
 export const statusUrl = (ip: string) =>
@@ -96,8 +97,8 @@ async function loadIcon(ip: string, backup: ReturnType<typeof fallback>) {
         throw new Error("No icon");
       return data.icon as string;
     }),
-  ]);
-  if (iconUrl(ip)) return;
+  ]).catch(() => modrinthIcon(ip, request));
+  if (!icon || iconUrl(ip)) return;
   const old = icons.get(ip);
   if (old?.url.startsWith("blob:")) URL.revokeObjectURL(old.url);
   const url = typeof icon === "string" ? icon : URL.createObjectURL(icon);

@@ -5,7 +5,26 @@ import { parse } from "../src/lib/parse.ts";
 import { lookup } from "../src/lib/status.ts";
 import { cachedStatus, project, readDirectory } from "../src/lib/supabase.ts";
 import { limitedBody } from "../supabase/functions/refresh-servers/java.ts";
-import { merge, pool } from "../supabase/functions/refresh-servers/providers.ts";
+import { merge, pool, providers } from "../supabase/functions/refresh-servers/providers.ts";
+
+test("Stray uses its Modrinth listing only after both icon providers fail", async (t) => {
+  const project = "https://api.modrinth.com/v3/project/XLaRWCUQ";
+  const icon = "https://cdn.modrinth.com/data/XLaRWCUQ/icon.webp";
+  const fetch = t.mock.method(globalThis, "fetch", async (url) => {
+    if (url === project)
+      return Response.json({ minecraft_java_server: { address: "stray.gg" }, icon_url: icon });
+    if (url === icon) return new Response("image", { headers: { "Content-Type": "image/webp" } });
+    return new Response(null, { status: 503 });
+  });
+  const api = providers(new AbortController().signal);
+  const backup = await api.icon("as.stray.gg", "data:image/png;base64,iVBORw==");
+  assert.equal(backup.type, "image/png");
+  assert.equal(await api.icon("unlisted.example"), null);
+  assert.equal(fetch.mock.callCount(), 2);
+  const result = await api.icon("as.stray.gg");
+  assert.equal(await result.text(), "image");
+  assert.equal(fetch.mock.callCount(), 5);
+});
 
 test("directory keeps SRV names and custom ports", () => {
   const [server] = parse(
