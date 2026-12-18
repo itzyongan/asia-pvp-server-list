@@ -1,7 +1,7 @@
 import type { Server } from "../lib/parse";
 import { iconUrl, lookup } from "../lib/status";
 import { type CachedRow, cachedStatus, persist, readDirectory, restore, watch } from "../lib/supabase";
-import { chart, metric, score, summaries } from "./history";
+import { bindHistory, chart, metric, score, summaries } from "./history";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const $$ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelectorAll<T>(s);
@@ -421,7 +421,13 @@ function renderInfo() {
 
   const box = $("#dlg-body"),
     scroll = box.scrollTop;
-  box.innerHTML = `<div><div class="dsec"><span>Alternate Routing</span></div>${routesHtml}</div>${historyHtml}`;
+  const historySection = historyHtml && box.querySelector<HTMLElement>(".history");
+  box.innerHTML = `<div><div class="dsec"><span>Alternate Routing</span></div>${routesHtml}</div>`;
+  if (historySection) box.append(historySection);
+  else if (historyHtml) {
+    box.insertAdjacentHTML("beforeend", historyHtml);
+    bindHistory(box.querySelector<HTMLElement>(".history")!);
+  }
   box.scrollTop = scroll;
 }
 let popupSession = 0;

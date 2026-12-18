@@ -49,16 +49,66 @@ export async function chart(ip: string) {
   ]);
   const summary = stats.get(ip);
   const max = Math.max(1, ...points.map((p) => Number(p.players)));
-  const bars = points
-    .filter((p) => p.players !== null)
-    .map((p) => {
-      const x = Math.floor(((Date.parse(p.sampled_at) - start) / day) * 288);
-      const h = Math.max(1, (Number(p.players) / max) * 60);
-      return `<rect x="${x}" y="${60 - h}" width="1" height="${h}"><title>${new Date(p.sampled_at).toLocaleString()} · ${Number(p.players)} players</title></rect>`;
-    })
-    .join("");
+  const clock = new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  // Keep each peak's original timestamp for the readout.
+  const peaks = new Map<number, Point>();
+  for (const point of points) {
+    if (point.players === null) continue;
+    const interval = Math.floor(((Date.parse(point.sampled_at) - start) / day) * 48);
+    if (point.players > (peaks.get(interval)?.players ?? -1)) peaks.set(interval, point);
+  }
+  const bars = Array.from(peaks, ([interval, p]) => {
+    const x = interval * 6;
+    const h = Math.max(1, (Number(p.players) / max) * 60);
+    return `<rect x="${x + 1}" y="${60 - h}" width="4" rx="0.8" height="${h}" data-count="${Number(p.players)}" data-time="${clock.format(new Date(p.sampled_at))}"/>`;
+  }).join("");
   const graph = bars
-    ? `<svg viewBox="0 0 288 60" role="img" aria-label="Players over the last 24 hours, peak ${Number(summary?.peak)}">${bars}</svg><div><span>24h ago</span><span>Now</span></div>`
+    ? `<div class="history-plot"><svg viewBox="0 0 288 60" role="img" aria-label="Half-hour player peaks over the last 24 hours, peak ${Number(summary?.peak ?? max)}">${bars}</svg><output aria-label="Players and local time" hidden><strong></strong> <time></time></output></div><div><span>24h ago</span><span>Now</span></div>`
     : "Collecting player samples";
-  return `<section class="history"><div class="dsec">Players · 24 hours</div>${graph}<p>${[metric(ip, "peak"), metric(ip, "uptime"), metric(ip, "trend")].filter(Boolean).join(" · ")}</p><small>Uptime uses ${Number(summary?.samples ?? 0)} observed samples in the last 7 days.</small></section>`;
+  return `<section class="history"><div class="dsec">Players · 24 hours<small>30 min peaks</small></div>${graph}<p>${[metric(ip, "peak"), metric(ip, "uptime"), metric(ip, "trend")].filter(Boolean).join(" · ")}</p><small>Uptime uses ${Number(summary?.samples ?? 0)} observed samples in the last 7 days.</small></section>`;
+}
+
+export function bindHistory(section: HTMLElement) {
+  const svg = section.querySelector("svg");
+  if (!svg) return;
+  const output = section.querySelector("output")!;
+  const count = output.querySelector("strong")!;
+  const time = output.querySelector("time")!;
+  const { width, height } = svg.viewBox.baseVal;
+  const bars = Array.from(svg.querySelectorAll("rect"));
+  let pinned: SVGRectElement | undefined;
+  let active: SVGRectElement | undefined;
+
+  function show(bar?: SVGRectElement) {
+    if (active === bar) return;
+    active?.classList.remove("active");
+    active = bar;
+    bar?.classList.add("active");
+    output.hidden = !bar;
+    if (bar) {
+      count.textContent = bar.dataset.count ?? "";
+      time.textContent = bar.dataset.time ?? "";
+      const center = bar.x.baseVal.value + bar.width.baseVal.value / 2;
+      output.style.setProperty("--x", `${(center / width) * 100}%`);
+      output.style.top = `${(bar.y.baseVal.value / height) * 100}%`;
+    }
+  }
+
+  function inspectSample(event: MouseEvent) {
+    const box = svg!.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * width;
+    const distance = (bar: SVGRectElement) =>
+      Math.abs(bar.x.baseVal.value + bar.width.baseVal.value / 2 - x);
+    const nearest = bars.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+    if (event.type === "click") pinned = nearest;
+    show(nearest);
+  }
+
+  svg.addEventListener("pointermove", inspectSample);
+  svg.addEventListener("click", inspectSample);
+  svg.addEventListener("pointerleave", () => show(pinned));
 }

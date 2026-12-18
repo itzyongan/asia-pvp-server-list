@@ -29,7 +29,11 @@ test("directory, history, on-demand routes and persistent cache", async ({ page 
             last_checked_at: date(0),
           }))
         : resource === "server_history"
-          ? [{ sampled_at: date(-10000), players: 10 }]
+          ? [
+              { sampled_at: date(-64800000), players: 0 },
+              { sampled_at: date(-60000), players: 10 },
+              { sampled_at: date(-10000), players: 3 },
+            ]
           : resource === "directory_stats"
             ? [{ address: sample.ip, peak: 10, trend: 3, uptime: 99, samples: 20 }]
             : [];
@@ -46,6 +50,18 @@ test("directory, history, on-demand routes and persistent cache", async ({ page 
   await page.locator(".ip").click();
   await expect(page.locator(".history svg")).toBeVisible();
   await expect.poll(() => routes).toBeGreaterThan(0);
+  const graph = page.locator(".history svg");
+  await expect(graph.locator("rect")).toHaveCount(2);
+  const count = page.locator(".history output");
+  await graph.hover({ position: { x: 5, y: 5 } });
+  await expect(count).toHaveText(/^0 \d{2}:\d{2}$/);
+  await graph.click({ position: { x: (await graph.boundingBox())!.width - 5, y: 5 } });
+  await page.mouse.move(0, 0);
+  await expect(count).toHaveText(/^10 \d{2}:\d{2}$/);
+  const tip = (await count.boundingBox())!;
+  const bar = (await graph.locator("rect.active").boundingBox())!;
+  expect(tip.y + tip.height).toBeLessThan(bar.y);
+  expect(tip.x + tip.width).toBeGreaterThanOrEqual(bar.x);
   await page.click("#dlg-close");
   await page.waitForFunction(() => localStorage.getItem("java-directory-v1"));
   offline = true;
