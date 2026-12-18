@@ -20,10 +20,8 @@
 | ⭐ play.pvphq.com | 🇸🇬 | ✅ | `-` | `-` |
 | as.meowmc.fun | 🇸🇬 | ✅ | ❌ | ❌ |
 | as.metalmc.vip | 🇸🇬 | ✅ | ✅ | `-` |
-| as.xylon.gg | 🇸🇬 | ❌ | ✅ | ❌ |
 | sg.asiaprac.xyz | 🇸🇬 | ❌ | ❌ | ✅ |
 | pvpconnect.xyz | 🇰🇷 | ✅ | ✅ | ❌ |
-| xyrismc.fun | 🇮🇳 | ✅ | ❌ | ❌ |
 
 ## 🔓 Cracked Servers
 | Server IP | Region | Duels | FFA | Sandbox |
