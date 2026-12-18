@@ -410,7 +410,7 @@ function renderInfo() {
     statusBadge(st, {
       online: st?.online && st.players != null ? `Online · ${plural(st.players, "player")}` : undefined,
     });
-  $<HTMLAnchorElement>("#dlg-ext").href = `https://mcsrvstat.us/server/${enc}`;
+  $<HTMLAnchorElement>("#dlg-ext").href = `https://mcsrvstat.us/java/${enc}`;
   $<HTMLAnchorElement>("#dlg-nmc").href = `https://namemc.com/server/${enc}`;
   $<HTMLAnchorElement>("#dlg-geo").href = `https://ipgeolocation.io/what-is-my-ip/${enc}`;
 
