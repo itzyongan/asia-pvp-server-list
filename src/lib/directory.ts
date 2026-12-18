@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parse } from "./parse.ts";
 
 const host = z
   .string()
@@ -33,3 +34,7 @@ export const directory = z
   )
   .min(1)
   .refine((rows) => new Set(rows.map((s) => s.ip)).size === rows.length, "Duplicate address");
+
+export function readDirectoryMarkdown(markdown: string) {
+  return directory.parse(parse(markdown));
+}

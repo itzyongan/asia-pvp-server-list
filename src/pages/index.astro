@@ -1,12 +1,10 @@
 ---
-import entries from "../../servers.json";
+import { servers } from "../lib/servers";
 import { project } from "../lib/supabase";
 import Base from "../layouts/Base.astro";
 import StaticList from "../components/StaticList.astro";
-import {directory} from "../lib/directory";
 import "../styles/global.css";
 
-const servers=directory.parse(entries);
 const siteName = "Asia PvP Server List";
 const data = JSON.stringify(servers).replace(/</g, "\\u003c");
 ---

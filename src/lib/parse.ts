@@ -1,4 +1,4 @@
-// README round-trip validation for the generated directory.
+// The README tables are the source of the public server directory.
 export type Avail = 1 | 0 | "l" | null;
 export interface Route {
   ip: string;
@@ -28,7 +28,7 @@ function cellIp(x: string) {
     .replace(/⭐/g, " ")
     .replace(/[`*]/g, "");
   const m = t.match(HOST);
-  return m ? m[0] : t.trim();
+  return (m ? m[0] : t.trim()).toLowerCase();
 }
 const cellTop = (x: string) => cellHead(x).includes("⭐");
 // Alternate routes live in the same row, in any cell, as a list separated by <br> (any bullet, "host - label" or "host: label").
@@ -76,17 +76,18 @@ export function parse(md: string): Server[] {
       type = t.includes("cracked") ? "cracked" : t.includes("premium") ? "premium" : null;
       continue;
     }
-    if (!type || !line.trim().startsWith("|")) continue;
+    if (!type || !line.includes("|")) continue;
     const c = line
       .trim()
       .replace(/^\||\|$/g, "")
       .split("|")
       .map((x) => x.trim());
-    if (c.length < 5 || /^[-:\s]+$/.test(c[0]) || /^server ip$/i.test(c[0])) continue;
+    if (/^[-:\s]+$/.test(c[0]) || /^server ip$/i.test(c[0])) continue;
+    if (c.length < 5 || c.length > 6) throw Error("Expected five columns and optional Notes: " + line);
     const flag = (c[1].match(/[\u{1F1E6}-\u{1F1FF}]{2}/u) || [""])[0];
     const region = flag
       ? [...flag].map((ch) => String.fromCharCode(ch.codePointAt(0)! - 127397)).join("")
-      : "??";
+      : c[1].toUpperCase();
     out.push({
       type,
       ip: cellIp(c[0]),

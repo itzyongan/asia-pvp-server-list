@@ -1,3 +1,4 @@
+import { limitedBody } from "./java.ts";
 import { pool, providers, type Row } from "./providers.ts";
 
 const project = Deno.env.get("SUPABASE_URL")!;
@@ -50,7 +51,35 @@ async function save(rows: Row[]) {
   if (!r.ok) throw new Error("Status save failed: " + r.status);
 }
 
+async function syncPublishedDirectory() {
+  const response = await fetch("https://asia.minecraft.pe/servers.json", {
+    redirect: "error",
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!response.ok) throw Error("Published directory unavailable");
+  const items = await limitedBody(response).json();
+  if (
+    !Array.isArray(items) || !items.length ||
+    !items.every((s) =>
+      typeof s?.ip === "string" && /^[a-z0-9.-]+(:[0-9]{1,5})?$/.test(s.ip) &&
+      Array.isArray(s.routes) && ["premium", "cracked"].includes(s.type)
+    )
+  ) throw Error("Invalid published directory");
+  const result = await admin("/rest/v1/rpc/sync_published_directory", {
+    method: "POST",
+    body: JSON.stringify({ items }),
+  });
+  if (!result.ok) throw Error("Registry sync failed: " + result.status);
+}
+
 async function refresh() {
+  if (Math.floor(Date.now() / 60000) % 5 === 0) {
+    try {
+      await syncPublishedDirectory();
+    } catch (error) {
+      console.warn("Using previous directory", error);
+    }
+  }
   const r = await admin("/rest/v1/server_status?select=*");
   if (!r.ok) throw new Error("Status read failed: " + r.status);
   const previous = new Map(

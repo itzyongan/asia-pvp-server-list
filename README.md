@@ -38,7 +38,7 @@
 ---
 
 ## 🤝 Contribute
-Edit `servers.json`, run `npm run backend:prepare`, and open a pull request. You can also [suggest a server](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml).
+Edit the server tables above and open a pull request. The website updates automatically when changes reach `main`. You can also [suggest a server](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml).
 
 ---
 

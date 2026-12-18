@@ -374,7 +374,7 @@ document.addEventListener("visibilitychange", () => {
 /* ---------- Server pop-up ---------- */
 const dlg = $<HTMLDialogElement>("#dlg");
 
-// Alternate routes come from servers.json. Their status is checked each time the pop-up opens.
+// Alternate routes come from README.md. Their status is checked each time the pop-up opens.
 async function checkRoutes(s: Server, session: number) {
   const hosts = (s.routes || []).map((r) => r.ip);
   hosts.forEach((h) => {
@@ -536,7 +536,7 @@ dlg.addEventListener("close", () => {
 });
 
 /* ---------- Start ---------- */
-// The server list is validated from servers.json at build time and embedded in the page.
+// The server list is validated from README.md at build time and embedded in the page.
 function applyList(data: Server[]) {
   S = data;
   setup();

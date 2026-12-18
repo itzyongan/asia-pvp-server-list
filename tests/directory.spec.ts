@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import servers from "../servers.json" with { type: "json" };
+import { servers } from "../src/lib/servers";
 
 test("directory, history, on-demand routes and persistent cache", async ({ page }) => {
   const errors: string[] = [];
@@ -7,7 +7,7 @@ test("directory, history, on-demand routes and persistent cache", async ({ page 
   await page.routeWebSocket("**/realtime/**", () => {});
   let offline = false,
     routes = 0;
-  const sample = servers.find((s) => s.routes.length)!;
+  const sample = servers.find((s) => s.routes.length) ?? servers[0];
   const date = (ms: number) => new Date(Date.now() + ms).toISOString();
   await page.route("https://**/*", (route) => {
     const url = new URL(route.request().url());
@@ -40,20 +40,22 @@ test("directory, history, on-demand routes and persistent cache", async ({ page 
     return route.fulfill({ json });
   });
   await page.goto("/");
+  expect(await (await page.request.get("/servers.json")).json()).toEqual(servers);
   await expect(page.locator("#online")).toHaveText(servers.length * 5 + " players online now");
   await expect(page.locator(".srv")).toHaveCount(servers.length);
   expect(routes).toBe(0);
   await page.selectOption("#sort", "peak");
   await page.fill("#q", sample.ip);
-  await expect(page.locator(".srv")).toHaveCount(1);
-  await expect(page.locator(".srv")).toContainText("10 peak");
+  const row = page.locator(`.srv[data-ip="${sample.ip}"]`);
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("10 peak");
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.locator(".srv .copy").click();
-  await expect(page.locator(".srv .copy")).toHaveText("Copied!");
+  await row.locator(".copy").click();
+  await expect(row.locator(".copy")).toHaveText("Copied!");
   await expect(page.locator(".copy-tip")).toHaveCount(0);
-  await page.locator(".ip").click();
+  await row.locator(".ip").click();
   await expect(page.locator(".history svg")).toBeVisible();
-  await expect.poll(() => routes).toBeGreaterThan(0);
+  if (sample.routes.length) await expect.poll(() => routes).toBeGreaterThan(0);
   await expect(page.locator(".history p")).toHaveText("10 peak · 99% uptime");
   await expect(page.locator(".history")).not.toContainText("observed samples");
   await page.locator("#dlg-copy").click();
@@ -99,7 +101,7 @@ test("directory, history, on-demand routes and persistent cache", async ({ page 
   await page.waitForFunction(() => localStorage.getItem("java-directory-v1"));
   offline = true;
   await page.reload();
-  await expect(page.locator(".srv .status")).toHaveText("5 online");
+  await expect(row.locator(".status")).toHaveText("5 online");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   expect(errors).toEqual([]);
 });

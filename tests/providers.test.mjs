@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
+import { readDirectoryMarkdown } from "../src/lib/directory.ts";
 import { parse } from "../src/lib/parse.ts";
+import { servers } from "../src/lib/servers.ts";
 import { lookup } from "../src/lib/status.ts";
 import { cachedStatus, project, readDirectory } from "../src/lib/supabase.ts";
 import { limitedBody } from "../supabase/functions/refresh-servers/java.ts";
@@ -126,9 +127,24 @@ test("routes only query status providers, with offline and unavailable distingui
   assert.equal(await lookup("route.example.com", { route: true }), null);
 });
 
-test("deployed address list follows the README and excludes alternate routes", () => {
-  const listed = parse(readFileSync("README.md", "utf8"));
-  assert.deepEqual(listed, JSON.parse(readFileSync("servers.json", "utf8")));
+test("README additions, edits and removals feed the registry without rewriting Markdown", () => {
+  const first = "## Premium Servers\n| ⭐ Play.example.com | 🇸🇬 | ✅ | ❌ | ❔ |";
+  const next = "## Cracked Servers\n| new.example.com | JP | - | ✅ | ❌ |";
+  const rows = readDirectoryMarkdown(first + "\n" + next);
+  assert.deepEqual(rows[0], {
+    type: "premium",
+    ip: "play.example.com",
+    top: true,
+    region: "SG",
+    duels: 1,
+    ffa: 0,
+    sandbox: "l",
+    note: "",
+    routes: [],
+  });
+  assert.deepEqual(readDirectoryMarkdown(next), [rows[1]]);
+  assert.equal(readDirectoryMarkdown(next.replace("JP", "KR"))[0].region, "KR");
+  assert.throws(() => readDirectoryMarkdown(first + "\n| broken | SG |"));
 });
 
 test("six workers cover every server with stable output order", async () => {
@@ -207,7 +223,7 @@ test("count expiry is independent of an earlier status deadline", () => {
 });
 test("registry rejects duplicate hosts, invalid ports and duplicate routes", async () => {
   const { directory } = await import("../src/lib/directory.ts");
-  const [s] = JSON.parse(readFileSync("servers.json", "utf8"));
+  const [s] = servers;
   for (const rows of [
     [s, s],
     [{ ...s, ip: "test.example:65536" }],
