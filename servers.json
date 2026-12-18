@@ -111,17 +111,6 @@
   },
   {
     "type": "premium",
-    "ip": "as.xylon.gg",
-    "top": false,
-    "region": "SG",
-    "duels": 0,
-    "ffa": 1,
-    "sandbox": 0,
-    "note": "",
-    "routes": []
-  },
-  {
-    "type": "premium",
     "ip": "sg.asiaprac.xyz",
     "top": false,
     "region": "SG",
@@ -138,17 +127,6 @@
     "region": "KR",
     "duels": 1,
     "ffa": 1,
-    "sandbox": 0,
-    "note": "",
-    "routes": []
-  },
-  {
-    "type": "premium",
-    "ip": "xyrismc.fun",
-    "top": false,
-    "region": "IN",
-    "duels": 1,
-    "ffa": 0,
     "sandbox": 0,
     "note": "",
     "routes": []
