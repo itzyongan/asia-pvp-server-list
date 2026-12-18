@@ -38,7 +38,7 @@
 ---
 
 ## 🤝 Contribute
-Edit the server tables above and open a pull request. The website updates automatically when changes reach `main`. You can also [suggest a server](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml).
+[Create an issue](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml) to suggest a new server.
 
 ---
 
