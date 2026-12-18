@@ -39,7 +39,7 @@
 
 ## 🤝 Contribute
 
-[Suggest a server by opening an issue](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml)
+Open an [issue](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml) to suggest a server.
 
 ---
 
