@@ -222,7 +222,7 @@ async function copyText(text: string) {
     const ta = document.createElement("textarea");
     ta.value = text;
     ta.style.cssText = "position:fixed;opacity:0";
-    document.body.appendChild(ta);
+    (dlg.open ? dlg : document.body).appendChild(ta);
     ta.select();
     const ok = document.execCommand("copy");
     ta.remove();
@@ -404,7 +404,7 @@ function renderInfo() {
     enc = encodeURIComponent(s.ip);
   const icon = $("#dlg-icon");
   icon.innerHTML = iconHtml(s.ip, false);
-  $("#dlg-title").textContent = s.ip;
+  $("#dlg-ip").textContent = s.ip;
   $("#dlg-sub").innerHTML =
     `<span>${flagOf(s.region)} ${esc(nameOf(s.region))}</span>` +
     statusBadge(st, {
@@ -506,11 +506,31 @@ $("#dlg-body").addEventListener("click", async (e) => {
 });
 $("#dlg-close").addEventListener("click", () => dlg.close());
 $("#dlg-copy").addEventListener("click", (e) => dlgIp && copyIp(dlgIp, e.currentTarget as Element));
+const copyTip = document.createElement("span");
+copyTip.className = "copy-tip";
+copyTip.setAttribute("role", "status");
+let copyTimer: number;
+$("#dlg-ip").addEventListener("click", async () => {
+  if (!dlgIp) return;
+  const session = popupSession;
+  const rect = $("#dlg-ip").getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const ok = await copyText(dlgIp);
+  if (session !== popupSession) return;
+  clearTimeout(copyTimer);
+  copyTip.textContent = ok ? "Copied" : "Couldn't copy";
+  dlg.append(copyTip);
+  const half = copyTip.offsetWidth / 2 + 6;
+  copyTip.style.left = Math.max(half, Math.min(x, innerWidth - half)) + "px";
+  copyTip.style.top = Math.max(copyTip.offsetHeight, rect.top - 10) + "px";
+  copyTimer = window.setTimeout(() => copyTip.remove(), 1000);
+});
 dlg.addEventListener("click", (e) => {
   if (e.target === dlg) dlg.close();
 }); // click on the backdrop
 dlg.addEventListener("close", () => {
   if (dlg.open) return;
+  copyTip.remove();
   dlgIp = null;
   popupSession++;
 });

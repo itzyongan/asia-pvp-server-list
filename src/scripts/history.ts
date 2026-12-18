@@ -5,7 +5,6 @@ type Summary = {
   peak: number | null;
   uptime: number | null;
   trend: number | null;
-  samples: number;
 };
 type Point = { sampled_at: string; players: number | null };
 let stats = new Map<string, Summary>();
@@ -13,7 +12,7 @@ let loaded = 0;
 let pending: Promise<void> | undefined;
 export function summaries() {
   if (Date.now() - loaded < 300000) return Promise.resolve();
-  pending ??= query<Summary>("directory_stats?select=*")
+  pending ??= query<Summary>("directory_stats?select=address,peak,uptime,trend")
     .then((rows) => {
       stats = new Map(rows.map((r) => [r.address, r]));
       loaded = Date.now();
@@ -69,7 +68,7 @@ export async function chart(ip: string) {
   const graph = bars
     ? `<div class="history-plot"><svg viewBox="0 0 288 60" role="img" aria-label="Half-hour player peaks over the last 24 hours, peak ${Number(summary?.peak ?? max)}">${bars}</svg><output aria-label="Players and local time" hidden><strong></strong> <time></time></output></div><div><span>24h ago</span><span>Now</span></div>`
     : "Collecting player samples";
-  return `<section class="history"><div class="dsec">Players · 24 hours<small>30 min peaks</small></div>${graph}<p>${[metric(ip, "peak"), metric(ip, "uptime"), metric(ip, "trend")].filter(Boolean).join(" · ")}</p><small>Uptime uses ${Number(summary?.samples ?? 0)} observed samples in the last 7 days.</small></section>`;
+  return `<section class="history"><div class="dsec">Players History</div>${graph}<p>${[summary?.peak != null ? summary.peak + " peak" : "", summary?.uptime != null ? summary.uptime + "% uptime" : ""].filter(Boolean).join(" · ")}</p></section>`;
 }
 
 export function bindHistory(section: HTMLElement) {
@@ -79,8 +78,11 @@ export function bindHistory(section: HTMLElement) {
   const count = output.querySelector("strong")!;
   const time = output.querySelector("time")!;
   const { width, height } = svg.viewBox.baseVal;
-  const bars = Array.from(svg.querySelectorAll("rect"));
-  let pinned: SVGRectElement | undefined;
+  function position(element: HTMLElement, bar: SVGRectElement) {
+    const center = bar.x.baseVal.value + bar.width.baseVal.value / 2;
+    element.style.setProperty("--x", `${(center / width) * 100}%`);
+    element.style.top = `${(bar.y.baseVal.value / height) * 100}%`;
+  }
   let active: SVGRectElement | undefined;
 
   function show(bar?: SVGRectElement) {
@@ -92,23 +94,23 @@ export function bindHistory(section: HTMLElement) {
     if (bar) {
       count.textContent = bar.dataset.count ?? "";
       time.textContent = bar.dataset.time ?? "";
-      const center = bar.x.baseVal.value + bar.width.baseVal.value / 2;
-      output.style.setProperty("--x", `${(center / width) * 100}%`);
-      output.style.top = `${(bar.y.baseVal.value / height) * 100}%`;
+      position(output, bar);
     }
   }
 
-  function inspectSample(event: MouseEvent) {
-    const box = svg!.getBoundingClientRect();
+  const bars = Array.from(svg.querySelectorAll("rect"));
+  function inspectSample(this: SVGSVGElement, event: PointerEvent) {
+    const box = this.getBoundingClientRect();
     const x = ((event.clientX - box.left) / box.width) * width;
-    const distance = (bar: SVGRectElement) =>
-      Math.abs(bar.x.baseVal.value + bar.width.baseVal.value / 2 - x);
-    const nearest = bars.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
-    if (event.type === "click") pinned = nearest;
-    show(nearest);
+    const y = event.clientY - box.top;
+    if (y < 0 || y >= box.height) return show();
+    show(
+      bars.find((bar) => x >= bar.x.baseVal.value && x < bar.x.baseVal.value + bar.width.baseVal.value),
+    );
   }
 
   svg.addEventListener("pointermove", inspectSample);
-  svg.addEventListener("click", inspectSample);
-  svg.addEventListener("pointerleave", () => show(pinned));
+  svg.addEventListener("pointerdown", inspectSample);
+  svg.addEventListener("pointerleave", () => show());
+  svg.addEventListener("pointercancel", () => show());
 }
