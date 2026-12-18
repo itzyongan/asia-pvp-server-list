@@ -21,6 +21,7 @@
 | as.metalmc.vip | 🇸🇬 | ✅ | ✅ | `-` |
 | sg.asiaprac.xyz | 🇸🇬 | ❌ | ❌ | ✅ |
 | pvpconnect.xyz | 🇰🇷 | ✅ | ✅ | ❌ |
+| as.frogpvp.xyz | `-` | `-` | `-` | `-` |
 
 ## 🔓 Cracked Servers
 | Server IP | Region | Duels | FFA | Sandbox |
