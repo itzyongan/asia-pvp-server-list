@@ -229,7 +229,6 @@ test("MCAPI offline replies count as successful backend status checks", async (t
   assert.equal(options.method, "HEAD");
   assert.equal(new URL(url).searchParams.get("timeout"), "4");
   assert.equal(row.online, false);
-  assert.equal(api.health().find((r) => r.host === "mcapi.tr").failures, 0);
 });
 
 test("backend honors persisted cooldowns and records new rate limits", async (t) => {
@@ -239,18 +238,14 @@ test("backend honors persisted cooldowns and records new rate limits", async (t)
     "fetch",
     async () => new Response(null, { status: 429, headers: { "Retry-After": "120" } }),
   );
-  const api = providers(
-    new AbortController().signal,
-    new Map([["minecraftstatus.com", Date.now() + 10000]]),
-  );
+  const blocked = new Map([["minecraftstatus.com", Date.now() + 10000]]);
+  const api = providers(new AbortController().signal, blocked);
   await api.check("a.example");
   await api.check("b.example");
   assert.equal(calls.mock.callCount(), 2);
-  assert.ok(
-    api
-      .health()
-      .every((r) => r.failures === 1 && r.limited === 1 && Date.parse(r.retry_at) > Date.now() + 100000),
-  );
+  for (const host of ["mcapi.tr", "api.mcstatus.io"]) {
+    assert.ok(blocked.get(host) > Date.now() + 100000);
+  }
 });
 
 test("provider limits count streamed bytes independently of Content-Length", async () => {

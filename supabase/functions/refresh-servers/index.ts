@@ -60,7 +60,7 @@ async function refresh() {
   const [registry, cooldowns] = await Promise.all([
     admin("/rest/v1/servers?select=address&active=eq.true&order=position"),
     admin(
-      "/rest/v1/provider_health?select=host,retry_at&retry_at=gt." +
+      "/rest/v1/provider_cooldowns?select=host,retry_at&retry_at=gt." +
         encodeURIComponent(new Date().toISOString()) + "&order=retry_at",
     ),
   ]);
@@ -76,14 +76,13 @@ async function refresh() {
       ...addresses.splice(0, Math.floor(Date.now() / 60000) % addresses.length),
     );
   }
-  const api = providers(
-    deadline,
-    new Map(
-      (await cooldowns.json() as { host: string; retry_at: string }[]).map(
-        (c) => [c.host, Date.parse(c.retry_at)],
-      ),
+  const blocked = new Map(
+    (await cooldowns.json() as { host: string; retry_at: string }[]).map(
+      (c) => [c.host, Date.parse(c.retry_at)] as const,
     ),
   );
+  const previousBlocks = new Map(blocked);
+  const api = providers(deadline, blocked);
   const failed: Row[] = [];
   const results = await pool(
     addresses,
@@ -166,11 +165,22 @@ async function refresh() {
     });
     if (changed.length) await save(changed);
   }
-  const metrics = await admin("/rest/v1/provider_health", {
-    method: "POST",
-    body: JSON.stringify(api.health()),
-  });
-  if (!metrics.ok) throw Error("Health save failed");
+  const updates = Array.from(blocked)
+    .filter(([host, until]) =>
+      until > (previousBlocks.get(host) ?? 0) && until > Date.now()
+    )
+    .map(([host, until]) => ({
+      host,
+      retry_at: new Date(until).toISOString(),
+    }));
+  if (updates.length) {
+    const saved = await admin("/rest/v1/provider_cooldowns", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify(updates),
+    });
+    if (!saved.ok) throw Error("Cooldown save failed");
+  }
   return {
     checked: rows.length,
     online: rows.filter((r) => r.online).length,

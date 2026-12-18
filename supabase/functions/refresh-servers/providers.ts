@@ -112,22 +112,6 @@ export function providers(
   signal: AbortSignal,
   blocked = new Map<string, number>(),
 ) {
-  const metrics = new Map<
-    string,
-    {
-      host: string;
-      requests: number;
-      limited: number;
-      elapsed_ms: number;
-      failures: number;
-      retry_at: string | null;
-    }
-  >();
-  const health = () =>
-    Array.from(
-      metrics.values(),
-      (v) => ({ ...v, checked_at: iso(Date.now()) }),
-    );
   let countRequests = 0;
   let nextFallback = 0;
   const sleep = (ms: number) =>
@@ -141,18 +125,6 @@ export function providers(
       if (slot > Date.now()) await sleep(slot - Date.now());
     }
     if ((blocked.get(host) ?? 0) > Date.now() || signal.aborted) return null;
-    const stat = metrics.get(host) ??
-      {
-        host,
-        requests: 0,
-        limited: 0,
-        elapsed_ms: 0,
-        failures: 0,
-        retry_at: null,
-      };
-    metrics.set(host, stat);
-    stat.requests++;
-    const start = Date.now();
     try {
       const r = await fetch(url, {
         method,
@@ -165,19 +137,13 @@ export function providers(
         redirect: "error",
         signal: AbortSignal.any([signal, AbortSignal.timeout(5500)]),
       });
-      if (!r.ok && !(method === "HEAD" && r.status === 404)) stat.failures++;
       if (r.status === 429) {
-        stat.limited++;
         const next = Math.max(blocked.get(host) ?? 0, retryAt(r));
         blocked.set(host, next);
-        stat.retry_at = iso(next);
       }
       return r;
     } catch {
-      stat.failures++;
       return null;
-    } finally {
-      stat.elapsed_ms += Date.now() - start;
     }
   }
   async function json(url: string) {
@@ -280,5 +246,5 @@ export function providers(
     if (!data.players) return;
     return merge(row.address, row, {}, data);
   }
-  return { check, icon, health, renew };
+  return { check, icon, renew };
 }
