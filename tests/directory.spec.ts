@@ -40,6 +40,13 @@ test("directory, history, on-demand routes and persistent cache", async ({ page 
     return route.fulfill({ json });
   });
   await page.goto("/");
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
+    "content",
+    /^script-src 'self'( https:\/\/static\.cloudflareinsights\.com)?;/,
+  );
+  await expect(
+    page.locator("script:not([src]):not([type='application/json']), [onload], [onerror]"),
+  ).toHaveCount(0);
   expect(await (await page.request.get("/servers.json")).json()).toEqual(servers);
   await expect(page.locator("#online")).toHaveText(servers.length * 5 + " players online now");
   await expect(page.locator(".srv")).toHaveCount(servers.length);

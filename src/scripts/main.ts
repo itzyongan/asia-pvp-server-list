@@ -90,10 +90,20 @@ const chip = (label: string, v: Server["ffa"]) => {
   return `<span class="chip ${cls}" title="${label}: ${text}">${label}${v === "l" ? " (limited)" : ""}${v === null ? " ?" : ""}</span>`;
 };
 
+// Capture non-bubbling image events across directory redraws.
+function handleIcon(event: Event) {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.hasAttribute("data-server-icon")) return;
+  if (event.type === "load") image.classList.add("loaded");
+  else image.remove();
+}
+document.addEventListener("load", handleIcon, true);
+document.addEventListener("error", handleIcon, true);
+
 function iconHtml(ip: string, lazy: boolean) {
   const icon = state.status[ip]?.icon || iconUrl(ip);
   if (!icon) return "";
-  return `<img src="${esc(icon)}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async" onload="this.classList.add('loaded')" onerror="this.remove()">`;
+  return `<img data-server-icon src="${esc(icon)}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async">`;
 }
 
 // One status badge for rows, the pop-up header and alternate routes.

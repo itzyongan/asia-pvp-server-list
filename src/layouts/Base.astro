@@ -1,10 +1,14 @@
 ---
 const token=import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
+const scripts = token ? "'self' https://static.cloudflareinsights.com" : "'self'";
+const policy = `script-src ${scripts}; object-src 'none'; base-uri 'none'; form-action 'self'`;
 ---
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+{import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={policy} />}
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <slot name="head" />
 </head>
