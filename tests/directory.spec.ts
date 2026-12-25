@@ -99,6 +99,8 @@ test("directory, history, on-demand routes and persistent cache", async ({ page 
   await expect(count).toHaveText(/^10 \d{2}:\d{2}$/);
   const tip = (await count.boundingBox())!;
   const bar = (await graph.locator("rect.active").boundingBox())!;
+  const number = (await count.locator("strong").boundingBox())!;
+  expect(number.x + number.width / 2).toBeCloseTo(bar.x + bar.width / 2, 0);
   expect(tip.y + tip.height).toBeLessThan(bar.y);
   expect(tip.x + tip.width).toBeGreaterThanOrEqual(bar.x);
   await page.mouse.move(0, 0);

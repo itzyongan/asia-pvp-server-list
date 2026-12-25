@@ -80,6 +80,7 @@ export function bindHistory(section: HTMLElement) {
   const { width, height } = svg.viewBox.baseVal;
   function position(element: HTMLElement, bar: SVGRectElement) {
     const center = bar.x.baseVal.value + bar.width.baseVal.value / 2;
+    element.classList.toggle("time-left", center > width / 2);
     element.style.setProperty("--x", `${(center / width) * 100}%`);
     element.style.top = `${(bar.y.baseVal.value / height) * 100}%`;
   }
