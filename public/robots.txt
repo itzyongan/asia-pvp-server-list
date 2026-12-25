@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://asia.minecraft.pe/sitemap.xml

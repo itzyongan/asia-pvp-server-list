@@ -11,6 +11,7 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
 <Base>
 <Fragment slot="head">
 <title>{siteName}</title>
+<link rel="canonical" href={Astro.site}>
 <!-- Appearance -->
 <meta name="theme-color" content="#1a1d22">
 <meta name="color-scheme" content="dark">
