@@ -130,7 +130,7 @@ body:has(dialog[open]){overflow:hidden}
 .history-plot{position:relative;margin-top:30px}
 .history svg{display:block;width:100%;cursor:crosshair;fill:#80d366;background:linear-gradient(#ffffff0c 1px,transparent 1px) 0 0/100% 25%;box-shadow:0 1px var(--line)}
 .history output{position:absolute;pointer-events:none;left:var(--x);transform:translate(-50%,calc(-100% - 5px));font-variant-numeric:tabular-nums;white-space:nowrap;line-height:18px;font-size:0}
-.history output strong,.history output time{background:var(--deepslate);padding:2px 4px;border-radius:4px}
+.history output strong,.history output time{padding:2px 4px}
 .history output strong{display:block;color:var(--text);font-size:14px}
 .history output time{position:absolute;top:0;left:100%;color:#bac4cf;font-size:12px}
 .history output.time-left time{left:auto;right:100%}
