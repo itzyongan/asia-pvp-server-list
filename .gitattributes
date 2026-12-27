@@ -1,0 +1,3 @@
+# Match Biome and Deno on Windows and Unix checkouts.
+*.ts text eol=lf
+*.mjs text eol=lf

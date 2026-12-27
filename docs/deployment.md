@@ -2,9 +2,25 @@
 
 Astro generates a static site in `dist`. Supabase project `fuliollwcwvjflnzgtbs` runs the Java directory independently. The first three migrations have been applied there. Apply future SQL migrations in order before deploying code that needs them.
 
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| [README.md](../README.md) | Source of the Premium and Cracked server tables |
+| [src/pages](../src/pages) | Homepage and public server JSON endpoint |
+| [src/components](../src/components) | Hero, filters, static directory, community links and server dialog |
+| [src/layouts](../src/layouts) | Document shell and optional analytics |
+| [src/lib](../src/lib) | Directory parsing, validation, server status and Supabase access |
+| [src/scripts](../src/scripts) | Browser interactions and history charts |
+| [src/styles](../src/styles) | Fonts and global styling |
+| [public](../public) | Public icons, placeholder image, robots file and sitemap |
+| [scripts](../scripts) | Server data preparation |
+| [supabase](../supabase) | Refresh worker, configuration and database migrations |
+| [tests](../tests) | Provider and browser tests |
+
 ## Development
 
-Use Node 24 and Deno 2.9.9. Run `npm ci` and `npm run dev`. Before publishing, run the checks in [.github/workflows/ci.yml](.github/workflows/ci.yml). Install Chromium once using `npx playwright install chromium`. Run `npm run build` before `npm run test:e2e`.
+Use Node 24 and Deno 2.9.9. Run `npm ci` and `npm run dev`. Before publishing, run the checks in [.github/workflows/ci.yml](../.github/workflows/ci.yml). Install Chromium once using `npx playwright install chromium`. Run `npm run build` before `npm run test:e2e`.
 
 ## Updating servers
 

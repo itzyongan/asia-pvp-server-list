@@ -1,0 +1,21 @@
+<div class="bar" id="servers">
+  <div class="wrap">
+    <div class="tabs" role="group" aria-label="Filter by game mode" id="tabs">
+      <button class="tab" data-mode="all" aria-pressed="true">All</button>
+      <button class="tab" data-mode="duels" aria-pressed="false">Duels</button>
+      <button class="tab" data-mode="ffa" aria-pressed="false">FFA</button>
+      <button class="tab" data-mode="sandbox" aria-pressed="false">Sandbox</button>
+    </div>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search servers" aria-label="Search servers">
+      <select id="region" aria-label="Filter by region">
+        <option value="all">All regions</option>
+      </select>
+      <select id="sort" aria-label="Sort servers">
+        <option value="default">Default order</option>
+        <option value="players">Most players</option>
+<option value="trend">Trending</option><option value="peak">24h peak</option><option value="uptime">7d uptime</option>
+      </select>
+    </div>
+  </div>
+</div>
