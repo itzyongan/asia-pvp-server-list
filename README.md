@@ -1,7 +1,5 @@
 # 🌏 Asia PvP Server List
 
-[Development and deployment guide](docs/deployment.md)
-
 - ⭐ = Top Pick
 - ✅ = Available
 - ❌ = Unavailable
