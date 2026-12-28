@@ -127,7 +127,7 @@ test("routes only query status providers, with offline and unavailable distingui
   assert.equal(await lookup("route.example.com", { route: true }), null);
 });
 
-test("README additions, edits and removals feed the registry without rewriting Markdown", () => {
+test("Wiki additions, edits and removals feed the registry without rewriting Markdown", () => {
   const first = "## Premium Servers\n| ⭐ Play.example.com | 🇸🇬 | ✅ | ❌ | ❔ |";
   const next = "## Cracked Servers\n| new.example.com | JP | - | ✅ | ❌ |";
   const rows = readDirectoryMarkdown(first + "\n" + next);

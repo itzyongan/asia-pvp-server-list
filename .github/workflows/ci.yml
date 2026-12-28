@@ -16,7 +16,7 @@ jobs:
       - run: npm audit --audit-level=moderate
       - run: npm run backend:check
       - run: npm run lint
-      - run: deno check supabase/functions/refresh-servers/index.ts
+      - run: deno check --config supabase/functions/refresh-servers/deno.json supabase/functions/refresh-servers/index.ts
       - run: deno lint supabase/functions
       - run: deno fmt --check supabase/functions
       - run: npm test
@@ -52,7 +52,7 @@ jobs:
             echo "::warning::Supabase deployment skipped. Configure SUPABASE_ACCESS_TOKEN."
             exit 0
           fi
-          if [ -z "$BASE" ] || ! git diff --quiet "$BASE" HEAD -- supabase/functions supabase/config.toml; then
+          if [ -z "$BASE" ] || ! git diff --quiet "$BASE" HEAD -- src/lib/wiki.ts src/lib/directory.ts src/lib/parse.ts supabase/functions supabase/config.toml; then
             npm run backend:deploy
           fi
       - uses: actions/download-artifact@v4

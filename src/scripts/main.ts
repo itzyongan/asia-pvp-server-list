@@ -1,6 +1,7 @@
 import type { Server } from "../lib/parse";
 import { iconUrl, lookup } from "../lib/status";
 import { type CachedRow, cachedStatus, persist, readDirectory, restore, watch } from "../lib/supabase";
+import { loadWiki } from "../lib/wiki";
 import { bindHistory, chart, metric, score, summaries } from "./history";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -384,7 +385,7 @@ document.addEventListener("visibilitychange", () => {
 /* ---------- Server pop-up ---------- */
 const dlg = $<HTMLDialogElement>("#dlg");
 
-// Alternate routes come from README.md. Their status is checked each time the pop-up opens.
+// Alternate routes come from the wiki. Their status is checked each time the pop-up opens.
 async function checkRoutes(s: Server, session: number) {
   const hosts = (s.routes || []).map((r) => r.ip);
   hosts.forEach((h) => {
@@ -546,7 +547,7 @@ dlg.addEventListener("close", () => {
 });
 
 /* ---------- Start ---------- */
-// The server list is validated from README.md at build time and embedded in the page.
+// The server list is validated from the wiki at build time and embedded in the page.
 function applyList(data: Server[]) {
   S = data;
   setup();
@@ -564,3 +565,17 @@ function applyList(data: Server[]) {
   void checkAll();
 }
 applyList(JSON.parse($("#servers-data").textContent || "[]"));
+
+void loadWiki()
+  .then((items) => {
+    if (JSON.stringify(items) === JSON.stringify(S)) return;
+    S = items;
+    setup();
+    readUrl();
+    render();
+    showOnline();
+    void checkAll();
+  })
+  .catch(() => {
+    /* Keep the embedded directory when GitHub is unavailable. */
+  });

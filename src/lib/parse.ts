@@ -1,4 +1,4 @@
-// The README tables are the source of the public server directory.
+// The wiki tables are the source of the public server directory.
 export type Avail = 1 | 0 | "l" | null;
 export interface Route {
   ip: string;

@@ -1,48 +1,90 @@
 # 🌏 Asia PvP Server List
 
-- ⭐ = Top Pick
-- ✅ = Available
-- ❌ = Unavailable
-- ❔ = Limited Availability
-- `-` = Unknown / Unverified
+![Astro](https://img.shields.io/badge/Astro-BC52EE?style=flat-square&logo=astro&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=black)
+![GitHub Wiki](https://img.shields.io/badge/GitHub_Wiki-222222?style=flat-square&logo=github&logoColor=white)
 
----
+[Visit the server list](https://as.minecraft.pe/) · [Browse the wiki](https://github.com/itzyongan/asia-pvp-server-list/wiki/Servers) · [Suggest a server](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml)
 
-## 💎 Premium Servers
-| Server IP | Region | Duels | FFA | Sandbox |
-|--------|---------|-------|-----|---------|
-| <details><summary>⭐ as.catpvp.xyz</summary><br>**Alternative Routing**<br>• `as-ovh.catpvp.xyz` - OVH<br>• `as-cf.catpvp.net` - Cloudflare<br>• `as2.catpvp.xyz` - TCPShield (GSL)<br>• `as3.catpvp.xyz` - Servers.com (GSL)</details> | 🇸🇬 | ✅ | `-` | `-` |
-| <details><summary>⭐ as.mcpvp.club</summary><br>**Alternative Routing**<br>• `as-2.mcpvp.club`</details> | 🇸🇬 | ✅ | ❌ | ❌ |
-| ⭐ as.minemen.club | 🇸🇬 | ✅ | ❔ | ❌ |
-| ⭐ as.stray.gg | 🇸🇬 | ❌ | ✅ | ✅ |
-| ⭐ mcpvp.com | 🇸🇬 | ✅ | ❌ | ❌ |
-| ⭐ play.pvphq.com | 🇸🇬 | ✅ | `-` | `-` |
-| as.frogpvp.xyz | 🇸🇬 | `-` | `-` | `-` |
-| as.meowmc.fun | 🇸🇬 | ✅ | ❌ | ❌ |
-| as.metalmc.vip | 🇸🇬 | ✅ | ✅ | `-` |
-| sg.asiaprac.xyz | 🇸🇬 | ❌ | ❌ | ✅ |
-| pvpconnect.xyz | 🇰🇷 | ✅ | ✅ | ❌ |
+Find a Minecraft Java PvP server in Asia, check how many players are online, and copy the address straight into Minecraft. The directory covers both Premium and Cracked servers.
 
-## 🔓 Cracked Servers
-| Server IP | Region | Duels | FFA | Sandbox |
-|--------|---------|-------|-----|---------|
-| as.acentramc.com | 🇸🇬 | ✅ | ✅ | ❌ |
-| as.chickencraft.nl | 🇸🇬 | ✅ | ✅ | ✅ |
-| asiapvp.xyz | 🇸🇬 | ✅ | ❌ | ❌ |
-| fusion-network.xyz | 🇸🇬 | ❌ | ✅ | ❌ |
-| gamertee.net | 🇸🇬 | ✅ | ✅ | ❌ |
-| mazerclub.net | 🇸🇬 | ✅ | ✅ | ❌ |
-| minesive.com | 🇸🇬 | ✅ | ✅ | ✅ |
-| play.swiftsmp.com | 🇸🇬 | ❌ | ✅ | ✅ |
-| staticpvp.fun | 🇸🇬 | ✅ | ✅ | ❌ |
+## ✨ Features
 
----
+- 🔎 Search by address or filter by region, Duels, FFA, and Sandbox.
+- ⭐ Find top picks and compare game mode availability.
+- 📊 Sort by player count, recent trends, 24-hour peaks, or seven-day uptime.
+- 📋 Copy a server address or check an alternative route before connecting.
+- 🔗 Share a filtered list by copying its URL.
 
-## 🤝 Contribute
+## 🚀 Getting Started
 
-Open an [issue](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml) to suggest a new server.
+### Prerequisites
 
----
+Install Git and Node.js 24 with npm. The first page load and production build need access to GitHub.
 
-## 💬 Support
-If you have any questions or issues, join my [Discord server](https://discord.gg/TTAgYjXmkh).
+### Installation
+
+1. Clone the repository.
+
+   ```bash
+   git clone https://github.com/itzyongan/asia-pvp-server-list.git
+   cd asia-pvp-server-list
+   ```
+
+2. Install dependencies and start Astro.
+
+   ```bash
+   npm ci
+   npm run dev
+   ```
+
+3. Open [the local directory](http://localhost:4321/).
+
+## 📁 Project Structure
+
+```text
+asia-pvp-server-list/
+├── docs/deployment.md    # Hosting and database setup
+├── public/               # Icons and static files
+├── scripts/              # Directory sync and server submissions
+├── src/
+│   ├── components/       # Filters, server cards and details
+│   ├── lib/              # Wiki loader, validation and status clients
+│   ├── pages/            # Homepage, JSON directory and sitemap
+│   ├── scripts/          # Browser interactions and history charts
+│   └── styles/           # Fonts and layout
+├── supabase/             # Refresh worker and SQL migrations
+└── tests/                # Provider and browser tests
+```
+
+## ⚙️ How It Works
+
+### Server Directory
+
+Maintainers edit the [Servers wiki page](https://github.com/itzyongan/asia-pvp-server-list/wiki/Servers). Astro validates its tables and builds a static directory and [JSON snapshot](https://as.minecraft.pe/servers.json). Each browser visit also checks the wiki directly, so edits appear after GitHub refreshes its cache. If that request fails, the page keeps the last built list.
+
+### Live Status
+
+The Supabase worker checks the wiki every five minutes and refreshes server status every minute. The browser receives live updates and checks alternative routes when you open a server. See the [deployment guide](docs/deployment.md) for setup and monitoring.
+
+## 🛠️ Technologies Used
+
+| Technology | Purpose |
+| --- | --- |
+| Astro | Static HTML and JSON generation |
+| TypeScript and Zod | Parsing and validating wiki tables |
+| Supabase | PostgreSQL, Edge Functions, Realtime and icon storage |
+| Playwright | Desktop and mobile browser tests |
+
+## 🔒 Privacy
+
+You can browse without an account. The site caches recent status results in your browser and contacts GitHub, Supabase, and server status providers. Deployments can also enable Cloudflare Web Analytics and Sentry error reporting.
+
+## 🤝 Contributing
+
+[Suggest a server](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml) or join the [Discord community](https://discord.gg/TTAgYjXmkh). For code changes, fork the repository, create a branch, and run `npm test` and `npm run build` before opening a pull request.
+
+## 👤 Author
+
+Developed by [itzyongan](https://github.com/itzyongan).

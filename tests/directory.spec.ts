@@ -114,3 +114,20 @@ test("directory, history, on-demand routes and persistent cache", async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   expect(errors).toEqual([]);
 });
+
+test("a wiki edit replaces the embedded snapshot without a rebuild", async ({ page }) => {
+  await page.routeWebSocket("**/realtime/**", () => {});
+  await page.route("https://**/*", (route) => route.abort());
+  await page.route(
+    "https://raw.githubusercontent.com/wiki/itzyongan/asia-pvp-server-list/Servers.md",
+    (route) =>
+      route.fulfill({
+        contentType: "text/plain; charset=utf-8",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: "## Premium Servers\n| wiki.example.com | JP | ✅ | - | - |\n## Cracked Servers\n| second.example.com | SG | - | ✅ | - |",
+      }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".srv")).toHaveCount(2);
+  await expect(page.locator("#out")).toContainText("wiki.example.com");
+});

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
-import { readDirectoryMarkdown } from "./directory.ts";
+import { loadWiki } from "./wiki.ts";
 
-export const servers = readDirectoryMarkdown(readFileSync("README.md", "utf8"));
+export const servers = await loadWiki();

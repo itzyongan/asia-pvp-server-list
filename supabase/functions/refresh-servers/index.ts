@@ -1,4 +1,4 @@
-import { limitedBody } from "./java.ts";
+import { loadWiki } from "../../../src/lib/wiki.ts";
 import { pool, providers, type Row } from "./providers.ts";
 
 const project = Deno.env.get("SUPABASE_URL")!;
@@ -51,20 +51,8 @@ async function save(rows: Row[]) {
   if (!r.ok) throw new Error("Status save failed: " + r.status);
 }
 
-async function syncPublishedDirectory() {
-  const response = await fetch("https://as.minecraft.pe/servers.json", {
-    redirect: "error",
-    signal: AbortSignal.timeout(4000),
-  });
-  if (!response.ok) throw Error("Published directory unavailable");
-  const items = await limitedBody(response).json();
-  if (
-    !Array.isArray(items) || !items.length ||
-    !items.every((s) =>
-      typeof s?.ip === "string" && /^[a-z0-9.-]+(:[0-9]{1,5})?$/.test(s.ip) &&
-      Array.isArray(s.routes) && ["premium", "cracked"].includes(s.type)
-    )
-  ) throw Error("Invalid published directory");
+async function syncWikiDirectory() {
+  const items = await loadWiki();
   const result = await admin("/rest/v1/rpc/sync_published_directory", {
     method: "POST",
     body: JSON.stringify({ items }),
@@ -75,7 +63,7 @@ async function syncPublishedDirectory() {
 async function refresh() {
   if (Math.floor(Date.now() / 60000) % 5 === 0) {
     try {
-      await syncPublishedDirectory();
+      await syncWikiDirectory();
     } catch (error) {
       console.warn("Using previous directory", error);
     }
