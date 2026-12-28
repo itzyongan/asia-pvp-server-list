@@ -119,7 +119,7 @@ test("a wiki edit replaces the embedded snapshot without a rebuild", async ({ pa
   await page.routeWebSocket("**/realtime/**", () => {});
   await page.route("https://**/*", (route) => route.abort());
   await page.route(
-    "https://raw.githubusercontent.com/wiki/itzyongan/asia-pvp-server-list/Servers.md",
+    "https://raw.githubusercontent.com/wiki/itzyongan/asia-pvp-server-list/Home.md",
     (route) =>
       route.fulfill({
         contentType: "text/plain; charset=utf-8",

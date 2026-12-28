@@ -5,7 +5,7 @@
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=black)
 ![GitHub Wiki](https://img.shields.io/badge/GitHub_Wiki-222222?style=flat-square&logo=github&logoColor=white)
 
-[Visit the server list](https://as.minecraft.pe/) · [Browse the wiki](https://github.com/itzyongan/asia-pvp-server-list/wiki/Servers) · [Suggest a server](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml)
+[Visit the server list](https://as.minecraft.pe/) · [Browse the wiki](https://github.com/itzyongan/asia-pvp-server-list/wiki) · [Suggest a server](https://github.com/itzyongan/asia-pvp-server-list/issues/new?template=server.yml)
 
 Find a Minecraft Java PvP server in Asia, check how many players are online, and copy the address straight into Minecraft. The directory covers both Premium and Cracked servers.
 
@@ -62,7 +62,7 @@ asia-pvp-server-list/
 
 ### Server Directory
 
-Maintainers edit the [Servers wiki page](https://github.com/itzyongan/asia-pvp-server-list/wiki/Servers). Astro validates its tables and builds a static directory and [JSON snapshot](https://as.minecraft.pe/servers.json). Each browser visit also checks the wiki directly, so edits appear after GitHub refreshes its cache. If that request fails, the page keeps the last built list.
+Maintainers edit the [wiki homepage](https://github.com/itzyongan/asia-pvp-server-list/wiki). Astro validates its tables and builds a static directory and [JSON snapshot](https://as.minecraft.pe/servers.json). Each browser visit also checks the wiki directly, so edits appear after GitHub refreshes its cache. If that request fails, the page keeps the last built list.
 
 ### Live Status
 

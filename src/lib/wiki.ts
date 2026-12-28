@@ -1,8 +1,7 @@
 import { limitedBody } from "../../supabase/functions/refresh-servers/java.ts";
 import { readDirectoryMarkdown } from "./directory.ts";
 
-export const wikiUrl =
-  "https://raw.githubusercontent.com/wiki/itzyongan/asia-pvp-server-list/Servers.md";
+export const wikiUrl = "https://raw.githubusercontent.com/wiki/itzyongan/asia-pvp-server-list/Home.md";
 
 export async function loadWiki() {
   const response = await fetch(wikiUrl, { redirect: "error", signal: AbortSignal.timeout(8000) });

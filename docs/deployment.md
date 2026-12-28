@@ -6,7 +6,7 @@ Astro generates a static site in `dist`. Supabase project `fuliollwcwvjflnzgtbs`
 
 | Path | Purpose |
 | --- | --- |
-| [Servers wiki](https://github.com/itzyongan/asia-pvp-server-list/wiki/Servers) | Source of the Premium and Cracked server tables |
+| [Wiki homepage](https://github.com/itzyongan/asia-pvp-server-list/wiki) | Source of the Premium and Cracked server tables |
 | [src/pages](../src/pages) | Homepage, sitemap and public server JSON endpoint |
 | [src/components](../src/components) | Hero, filters, static directory, community links and server dialog |
 | [src/layouts](../src/layouts) | Document shell and optional analytics |
@@ -24,7 +24,7 @@ Use Node 24 and Deno 2.9.9. Run `npm ci` and `npm run dev`. Before publishing, r
 
 ## Updating servers
 
-Edit the linked Servers wiki page. Keep both sections populated and use unique hostnames, country flags or codes, and the mode symbols in the legend. Restrict wiki edits to collaborators. Run `npm run backend:check` to validate the published tables. Browsers fetch the wiki on load. The worker checks it every five minutes and retains the previous registry on failure. Run `npm run backend:sync` for immediate sync. Rebuild to update the HTML fallback and /servers.json.
+Edit the linked wiki homepage. Keep both sections populated and use unique hostnames, country flags or codes, and the mode symbols in the legend. Restrict wiki edits to collaborators. Run `npm run backend:check` to validate the published tables. Browsers fetch the wiki on load. The worker checks it every five minutes and retains the previous registry on failure. Run `npm run backend:sync` for immediate sync. Rebuild to update the HTML fallback and /servers.json.
 
 ## Automation
 
