@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://asia.minecraft.pe/sitemap.xml
+Sitemap: https://as.minecraft.pe/sitemap.xml

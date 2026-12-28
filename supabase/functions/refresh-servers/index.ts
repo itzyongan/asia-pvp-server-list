@@ -52,7 +52,7 @@ async function save(rows: Row[]) {
 }
 
 async function syncPublishedDirectory() {
-  const response = await fetch("https://asia.minecraft.pe/servers.json", {
+  const response = await fetch("https://as.minecraft.pe/servers.json", {
     redirect: "error",
     signal: AbortSignal.timeout(4000),
   });

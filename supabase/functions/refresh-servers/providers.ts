@@ -131,7 +131,7 @@ export function providers(
         headers: host === "api.modrinth.com"
           ? {
             "User-Agent":
-              "asia.minecraft.pe/server-list/2 (https://asia.minecraft.pe)",
+              "as.minecraft.pe/server-list/2 (https://as.minecraft.pe)",
           }
           : undefined,
         redirect: "error",
