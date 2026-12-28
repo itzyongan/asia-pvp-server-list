@@ -7,13 +7,13 @@ Astro generates a static site in `dist`. Supabase project `fuliollwcwvjflnzgtbs`
 | Path | Purpose |
 | --- | --- |
 | [README.md](../README.md) | Source of the Premium and Cracked server tables |
-| [src/pages](../src/pages) | Homepage and public server JSON endpoint |
+| [src/pages](../src/pages) | Homepage, sitemap and public server JSON endpoint |
 | [src/components](../src/components) | Hero, filters, static directory, community links and server dialog |
 | [src/layouts](../src/layouts) | Document shell and optional analytics |
 | [src/lib](../src/lib) | Directory parsing, validation, server status and Supabase access |
 | [src/scripts](../src/scripts) | Browser interactions and history charts |
 | [src/styles](../src/styles) | Fonts and global styling |
-| [public](../public) | Public icons, placeholder image, robots file and sitemap |
+| [public](../public) | Public icons, placeholder image and robots file |
 | [scripts](../scripts) | Server data preparation |
 | [supabase](../supabase) | Refresh worker, configuration and database migrations |
 | [tests](../tests) | Provider and browser tests |
