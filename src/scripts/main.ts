@@ -487,7 +487,7 @@ $<HTMLSelectElement>("#sort").addEventListener("change", (e) => {
   state.sort = (e.target as HTMLInputElement).value;
   render();
 });
-$("#browse").addEventListener("click", (e) => {
+document.querySelector("#browse")?.addEventListener("click", (e) => {
   e.preventDefault();
   $("#servers").scrollIntoView({ block: "start" });
 });

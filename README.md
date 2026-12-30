@@ -17,6 +17,16 @@ Find a Minecraft Java PvP server in Asia, check how many players are online, and
 - 📋 Copy a server address or check an alternative route before connecting.
 - 🔗 Share a filtered list by copying its URL.
 
+## Embed the server list
+
+Use [the compact directory](https://as.minecraft.pe/embed/) in an iframe. To start with filters applied, append the query string from a filtered directory URL.
+
+```html
+<iframe src="https://as.minecraft.pe/embed/" title="Asia PvP Server List"
+  width="100%" height="720" loading="lazy" allow="clipboard-write"
+  style="border: 0"></iframe>
+```
+
 ## 🚀 Getting Started
 
 ### Prerequisites
