@@ -7,6 +7,14 @@ import { bindHistory, chart, metric, score, summaries } from "./history";
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const $$ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelectorAll<T>(s);
 
+if (window.self !== window.top) {
+  const compact = $(".compact");
+  compact.append($("#stats"));
+  compact.hidden = false;
+  $("#full-header").remove();
+  $("#community").remove();
+}
+
 /* ---------- State ---------- */
 const fresh = new Set<string>(); // observations still within their provider's validity window
 const flash: Record<string, { text: string; until: number }> = {}; // per-server button label ("Copied!") kept in data so a row redraw can't wipe it

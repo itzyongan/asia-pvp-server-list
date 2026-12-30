@@ -19,10 +19,10 @@ Find a Minecraft Java PvP server in Asia, check how many players are online, and
 
 ## Embed the server list
 
-Use [the compact directory](https://as.minecraft.pe/embed/) in an iframe. To start with filters applied, append the query string from a filtered directory URL.
+The [homepage](https://as.minecraft.pe/) automatically switches to a compact layout inside an iframe. Use a filtered directory URL to start with filters applied.
 
 ```html
-<iframe src="https://as.minecraft.pe/embed/" title="Asia PvP Server List"
+<iframe src="https://as.minecraft.pe/" title="Asia PvP Server List"
   width="100%" height="720" loading="lazy" allow="clipboard-write"
   style="border: 0"></iframe>
 ```

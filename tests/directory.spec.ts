@@ -135,7 +135,7 @@ test("a wiki edit replaces the embedded snapshot without a rebuild", async ({ pa
 test("compact directory works inside an iframe", async ({ page, baseURL }) => {
   await page.routeWebSocket("**/realtime/**", () => {});
   await page.route("https://**/*", (route) => route.abort());
-  await page.setContent(`<iframe src="${baseURL}/embed/" width="100%" height="720"></iframe>`);
+  await page.setContent(`<iframe src="${baseURL}/" width="100%" height="720"></iframe>`);
   const frame = page.frameLocator("iframe");
   await expect(frame.locator(".srv").first()).toBeVisible();
   await expect(frame.locator("#browse")).toHaveCount(0);
