@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readDirectoryMarkdown } from "../src/lib/directory.ts";
-import { parse } from "../src/lib/parse.ts";
-import { servers } from "../src/lib/servers.ts";
-import { lookup } from "../src/lib/status.ts";
-import { cachedStatus, project, readDirectory } from "../src/lib/supabase.ts";
-import { limitedBody } from "../supabase/functions/refresh-servers/java.ts";
-import { merge, pool, providers } from "../supabase/functions/refresh-servers/providers.ts";
+import { servers } from "../../src/lib/servers.ts";
+import { lookup } from "../../src/lib/status.ts";
+import { cachedStatus, project, readDirectory } from "../../src/lib/supabase.ts";
+import { readDirectoryMarkdown } from "../../src/shared/directory.ts";
+import { limitedBody } from "../../src/shared/java.ts";
+import { parse } from "../../src/shared/parse.ts";
+import { merge, pool, providers } from "../../supabase/functions/refresh-servers/providers.ts";
 
 test("Stray uses its Modrinth listing only after both icon providers fail", async (t) => {
   const project = "https://api.modrinth.com/v3/project/XLaRWCUQ";
@@ -222,7 +222,7 @@ test("count expiry is independent of an earlier status deadline", () => {
   assert.equal(result.players, 0);
 });
 test("registry rejects duplicate hosts, invalid ports and duplicate routes", async () => {
-  const { directory } = await import("../src/lib/directory.ts");
+  const { directory } = await import("../../src/shared/directory.ts");
   const [s] = servers;
   for (const rows of [
     [s, s],
@@ -233,7 +233,7 @@ test("registry rejects duplicate hosts, invalid ports and duplicate routes", asy
   }
 });
 test("MCAPI offline replies count as successful backend status checks", async (t) => {
-  const { providers } = await import("../supabase/functions/refresh-servers/providers.ts");
+  const { providers } = await import("../../supabase/functions/refresh-servers/providers.ts");
   const calls = t.mock.method(
     globalThis,
     "fetch",
@@ -248,7 +248,7 @@ test("MCAPI offline replies count as successful backend status checks", async (t
 });
 
 test("backend honors persisted cooldowns and records new rate limits", async (t) => {
-  const { providers } = await import("../supabase/functions/refresh-servers/providers.ts");
+  const { providers } = await import("../../supabase/functions/refresh-servers/providers.ts");
   const calls = t.mock.method(
     globalThis,
     "fetch",

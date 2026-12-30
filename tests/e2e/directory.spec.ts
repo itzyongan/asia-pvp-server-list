@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { servers } from "../src/lib/servers";
+import { servers } from "../../src/lib/servers";
 
 test("directory, history, on-demand routes and persistent cache", async ({ page }) => {
   const errors: string[] = [];

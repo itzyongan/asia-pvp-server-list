@@ -5,7 +5,7 @@ import {
   limitedBody,
   modrinthIcon,
   retryAt,
-} from "../../supabase/functions/refresh-servers/java.ts";
+} from "../shared/java.ts";
 export const statusUrl = (ip: string) =>
   `https://mcapi.tr/api/v1/simple/${encodeURIComponent(ip)}?edition=java&timeout=4`;
 

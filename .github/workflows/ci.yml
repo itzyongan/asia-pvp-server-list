@@ -52,7 +52,7 @@ jobs:
             echo "::warning::Supabase deployment skipped. Configure SUPABASE_ACCESS_TOKEN."
             exit 0
           fi
-          if [ -z "$BASE" ] || ! git diff --quiet "$BASE" HEAD -- src/lib/wiki.ts src/lib/directory.ts src/lib/parse.ts supabase/functions supabase/config.toml; then
+          if [ -z "$BASE" ] || ! git diff --quiet "$BASE" HEAD -- src/shared supabase/functions supabase/config.toml; then
             npm run backend:deploy
           fi
       - uses: actions/download-artifact@v4

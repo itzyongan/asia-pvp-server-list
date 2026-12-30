@@ -1,5 +1,5 @@
-@import "./fonts.css";
 :root{
+  --body:system-ui,sans-serif;
   --deepslate:#1a1d22; --stone:#262a31; --stone-hi:#323843; --line:#3b424e;
   --grass:#5fa83a; --grass-dk:#3f7a24; --gold:#f0c24b; --text:#e9ecef; --muted:#9aa3af;
   --no:#c2585a; --diamond:#4fd6d0;

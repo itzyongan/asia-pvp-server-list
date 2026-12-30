@@ -8,11 +8,11 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node --experimental-strip-types --test tests/providers.test.mjs",
+    "test": "node --experimental-strip-types --test \"tests/node/*.test.mjs\"",
     "backend:prepare": "node --experimental-strip-types scripts/prepare-servers.mjs",
     "backend:deploy": "npm run backend:prepare && npx --yes supabase@3.6.0 functions deploy refresh-servers --remote=fuliollwcwvjflnzgtbs --use-api --no-verify-jwt --yes",
     "backend:sync": "npm run backend:prepare && npx --yes supabase@3.6.0 db query --remote=fuliollwcwvjflnzgtbs --yes -f supabase/.temp/directory.sql",
-    "lint": "biome check src/lib src/scripts scripts tests playwright.config.ts",
+    "lint": "biome check src/shared src/lib src/scripts scripts tests playwright.config.ts",
     "format": "npm run lint -- --write",
     "test:e2e": "playwright test",
     "backend:check": "node --experimental-strip-types scripts/prepare-servers.mjs --check"

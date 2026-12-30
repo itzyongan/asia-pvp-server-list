@@ -1,6 +1,6 @@
 ---
 // Build-time list for crawlers and no-JS visitors. The client replaces it on load.
-import type { Server } from "../lib/parse";
+import type { Server } from "../shared/parse";
 const { servers } = Astro.props as { servers: Server[] };
 const region = new Intl.DisplayNames(["en"], { type: "region" });
 const modes = (s: Server) =>

@@ -1,4 +1,4 @@
-import { loadWiki } from "../../../src/lib/wiki.ts";
+import { loadWiki } from "../../../src/shared/wiki.ts";
 import { pool, providers, type Row } from "./providers.ts";
 
 const project = Deno.env.get("SUPABASE_URL")!;

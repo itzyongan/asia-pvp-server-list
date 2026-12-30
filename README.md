@@ -55,17 +55,24 @@ Install Git and Node.js 24 with npm. The first page load and production build ne
 
 ```text
 asia-pvp-server-list/
+├── .github/              # CI, deployment and issue templates
 ├── docs/deployment.md    # Hosting and database setup
 ├── public/               # Icons and static files
 ├── scripts/              # Directory sync and server submissions
 ├── src/
 │   ├── components/       # Filters, server cards and details
-│   ├── lib/              # Wiki loader, validation and status clients
+│   ├── layouts/          # Shared HTML shell
+│   ├── lib/              # Site data and status clients
 │   ├── pages/            # Homepage, JSON directory and sitemap
 │   ├── scripts/          # Browser interactions and history charts
+│   ├── shared/           # Wiki parsing and Java helpers used by the site and worker
 │   └── styles/           # Fonts and layout
-├── supabase/             # Refresh worker and SQL migrations
-└── tests/                # Provider and browser tests
+├── supabase/
+│   ├── functions/        # Scheduled server refresh worker
+│   └── migrations/       # Database changes in timestamp order
+└── tests/
+    ├── e2e/              # Desktop and mobile Playwright tests
+    └── node/             # Directory and status provider tests
 ```
 
 ## ⚙️ How It Works

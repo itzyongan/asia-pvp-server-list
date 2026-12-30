@@ -1,7 +1,7 @@
-import type { Server } from "../lib/parse";
 import { iconUrl, lookup } from "../lib/status";
 import { type CachedRow, cachedStatus, persist, readDirectory, restore, watch } from "../lib/supabase";
-import { loadWiki } from "../lib/wiki";
+import type { Server } from "../shared/parse";
+import { loadWiki } from "../shared/wiki";
 import { bindHistory, chart, metric, score, summaries } from "./history";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;

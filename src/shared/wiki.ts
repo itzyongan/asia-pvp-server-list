@@ -1,5 +1,5 @@
-import { limitedBody } from "../../supabase/functions/refresh-servers/java.ts";
 import { readDirectoryMarkdown } from "./directory.ts";
+import { limitedBody } from "./java.ts";
 
 export const wikiUrl = "https://raw.githubusercontent.com/wiki/itzyongan/asia-pvp-server-list/Home.md";
 

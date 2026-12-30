@@ -5,7 +5,7 @@ import {
   limitedBody,
   modrinthIcon,
   retryAt,
-} from "./java.ts";
+} from "../../../src/shared/java.ts";
 const minute = 60000;
 const iso = (time: number) => new Date(time).toISOString();
 export type Row = {

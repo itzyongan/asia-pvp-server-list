@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
-  testDir: "tests",
+  testDir: "tests/e2e",
   testMatch: "**/*.spec.ts",
   webServer: {
     command: "npm run preview -- --host 127.0.0.1 --port 4329",
