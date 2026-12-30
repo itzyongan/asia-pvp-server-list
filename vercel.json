@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    { "handle": "filesystem" },
+    { "src": "/.+", "methods": ["GET", "HEAD"], "status": 302, "headers": { "Location": "/" } }
+  ]
+}
