@@ -38,7 +38,7 @@ Optional build variables `PUBLIC_CF_ANALYTICS_TOKEN` and `PUBLIC_SENTRY_DSN` ena
 
 ## Operations
 
-The minute job uses a Vault token and service-only refresh lease. Keep service credentials out of frontend code. Six workers publish individual results. HTTP 429 responses carry cooldowns into the next run. Icons refresh daily. Cached observations retain their appearance, while the total counts only valid player samples. The browser restores up to a day of snapshots and uses Realtime with scheduled REST reconciliation.
+The minute job uses a Vault token and service-only refresh lease. Keep service credentials out of frontend code. Six concurrent checks feed a shared batch, flushed every three seconds and at completion. Failed batches retry together once. HTTP 429 responses carry cooldowns into the next run. Icons refresh daily. Cached observations retain their appearance, while the total counts only valid player samples. The browser restores up to a day of snapshots and uses Realtime with REST checks at 12 and 45 seconds past each minute. Complete live rounds skip these reads for up to five minutes.
 
 The five-minute job collects valid observations from the latest checks. History expires after 30 days. Uptime uses observed samples over the past seven days and skips unknowns. Trend compares the latest hour's average with the preceding hour. [UptimeRobot](https://stats.uptimerobot.com/qyZBlkRGF3) monitors provider health. The refresh job retains only the latest rate-limit deadline per host. Migration 20261218000100 removes historical provider metrics. Apply it immediately before deploying the updated refresh function.
 

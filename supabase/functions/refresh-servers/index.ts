@@ -1,3 +1,4 @@
+import { publishChecks } from "./publish.ts";
 import { loadWiki } from "../../../src/shared/wiki.ts";
 import { pool, providers, type Row } from "./providers.ts";
 
@@ -100,21 +101,12 @@ async function refresh() {
   );
   const previousBlocks = new Map(blocked);
   const api = providers(deadline, blocked);
-  const failed: Row[] = [];
-  const results = await pool(
+  const results = await publishChecks(
     addresses,
-    async (ip) => {
-      const result = await api.check(ip, previous.get(ip));
-      try {
-        await save([result.row]);
-      } catch {
-        failed.push(result.row);
-      }
-      return result;
-    },
+    (ip) => api.check(ip, previous.get(ip)),
+    save,
   );
   const rows = results.map((result) => result.row);
-  if (failed.length) await save(failed);
   // Retry near-expiry fallback counts once, without holding back the first publication.
   const near = rows.filter((row) =>
     row.players_provider === "mcstatus.io" &&
@@ -123,6 +115,7 @@ async function refresh() {
   near.sort((a, b) =>
     Date.parse(a.players_expires_at!) - Date.parse(b.players_expires_at!)
   );
+  const renewed: Row[] = [];
   await pool(near.map((r) => r.address), async (ip) => {
     const row = near.find((r) => r.address === ip)!;
     const delay = Date.parse(row.players_expires_at!) - Date.now() + 250;
@@ -131,9 +124,10 @@ async function refresh() {
     const next = await api.renew(row);
     if (next) {
       Object.assign(row, next);
-      await save([row]);
+      renewed.push(row);
     }
   });
+  if (renewed.length) await save(renewed);
   const due = results.filter(({ row }) =>
     !(Date.parse(row.icon_updated_at ?? "") > Date.now() - day)
   );

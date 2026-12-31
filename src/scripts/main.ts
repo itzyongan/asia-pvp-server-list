@@ -351,6 +351,7 @@ function accept(row: CachedRow) {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => persist([...snapshot.values()]), 250);
 }
+let lastRead = 0;
 let polling = false,
   timer: number;
 async function checkAll() {
@@ -358,7 +359,17 @@ async function checkAll() {
   polling = true;
   clearTimeout(timer);
   try {
+    // Periodically repair missed renewals and icon changes even on complete rounds.
+    const now = Date.now();
+    const round = now - (now % 60000);
+    if (
+      lastRead &&
+      now - lastRead < 300000 &&
+      S.every((s) => Date.parse(snapshot.get(s.ip)?.last_checked_at ?? "") >= round)
+    )
+      return;
     const rows = await readDirectory();
+    lastRead = Date.now();
     rows.forEach(accept);
     const seen = new Set(rows.map((r) => r.address));
     await runPool(
@@ -374,16 +385,10 @@ async function checkAll() {
     polling = false;
     const now = Date.now(),
       phase = now % 60000;
-    const pending = S.some(
-      (s) => !(Date.parse(snapshot.get(s.ip)?.last_checked_at ?? "") >= now - phase),
-    );
-    const next = pending ? [9000, 20000, 33000, 46000].find((t) => t > phase + 2500) : undefined;
-    timer = window.setTimeout(
-      () => {
-        if (!document.hidden) void checkAll();
-      },
-      (next ?? 69000) - phase,
-    );
+    const next = phase < 9500 ? 12000 : phase < 42500 ? 45000 : 72000;
+    timer = window.setTimeout(() => {
+      if (!document.hidden) void checkAll();
+    }, next - phase);
   }
 }
 document.addEventListener("visibilitychange", () => {
